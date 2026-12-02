@@ -99,7 +99,7 @@ jobs:
           PY
 
   access-and-workflow:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       database:
         image: mariadb:11.4
