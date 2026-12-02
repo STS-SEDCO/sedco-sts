@@ -12,8 +12,10 @@ if (!$user) {
 
 $normalizedRole = normalized_role($user['role'] ?? '');
 $reviewerStage = review_stage_for_role($user['role'] ?? '');
-$reviewerStageLabel = $reviewerStage ? stage_label($reviewerStage) : 'All approval stages';
-$approvalStageOrder = ['training', 'hod', 'gm', 'chairman', 'finance'];
+$reviewerStageLabel = $normalizedRole === 'training_section'
+    ? 'Training initial review and final action'
+    : ($reviewerStage ? stage_label($reviewerStage) : 'All approval stages');
+$approvalStageOrder = ['training', 'hod', 'gm', 'chairman', 'training_final'];
 $reviewerStageIndex = $reviewerStage !== null
     ? array_search($reviewerStage, $approvalStageOrder, true)
     : false;
@@ -189,7 +191,7 @@ $stmt->close();
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-16">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page submissions-page" data-page="submissions" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page submissions-page" data-page="submissions" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
 
 <main class="submissions-content">
   <div class="submissions-shell">
@@ -252,7 +254,7 @@ $stmt->close();
           'hod' => ['HOD', 'bi-person-check'],
           'gm' => ['GM', 'bi-person-badge'],
           'chairman' => ['Pengerusi', 'bi-award'],
-          'finance' => ['Kewangan', 'bi-cash-stack'],
+          'training_final' => ['Training Final', 'bi-check2-all'],
         ] as $stageKey => [$stageName, $stageIcon]): ?>
           <?php
             $stageIndex = array_search($stageKey, $approvalStageOrder, true);
@@ -284,7 +286,7 @@ $stmt->close();
               <strong><?= e($stageName) ?></strong>
             </div>
           </div>
-          <?php if ($stageKey !== 'finance'): ?>
+          <?php if ($stageKey !== 'training_final'): ?>
             <span class="approval-flow-arrow"><i class="bi bi-chevron-right"></i></span>
           <?php endif; ?>
         <?php endforeach; ?>
@@ -355,14 +357,14 @@ $stmt->close();
         </div>
 
         <div class="submissions-advanced-filters">
-          <?php if ($normalizedRole === 'admin'): ?>
+          <?php if (in_array($normalizedRole, ['admin', 'training_section'], true)): ?>
           <select id="submissionStage" aria-label="Filter by stage">
             <option value="all">All stages</option>
             <option value="training">Training Department</option>
             <option value="hod">Head of Department</option>
             <option value="gm">General Manager</option>
             <option value="chairman">Pengerusi</option>
-            <option value="finance">Kewangan</option>
+            <option value="training_final">Training Final Action</option>
           </select>
           <?php endif; ?>
           <?php if ($normalizedRole !== 'head_of_department'): ?>
@@ -604,7 +606,7 @@ window.SEDCO_SUBMISSIONS = <?= json_encode(
     | JSON_HEX_QUOT
 ) ?>;
 </script>
-<script src="submissions.js?v=20261007-06"></script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="submissions.js?v=20261202-01"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

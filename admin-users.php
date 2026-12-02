@@ -34,6 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Invalid role.';
         } elseif ($targetId === (int) $user['id'] && $isActive === 0) {
             $error = 'You cannot deactivate your own administrator account.';
+        } elseif ($targetId === (int) $user['id'] && $role !== 'admin') {
+            $error = 'Use another administrator account to change your own role.';
+        } elseif ($department !== '' && !in_array($department, array_merge(['Training'], sts_sedco_departments()), true)) {
+            $error = 'Please select an official SEDCO Department / Division.';
         } else {
             $stmt = db()->prepare(
                 'UPDATE users
@@ -113,7 +117,7 @@ while ($row = $departmentResult->fetch_assoc()) $departments[] = $row['name'];
 <link rel="stylesheet" href="sedco-saas.css?v=20261007-10">
 <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page admin-page" data-page="admin-users" data-role="admin">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page admin-page" data-page="admin-users" data-role="admin">
 <main class="sts-page-content">
 <div class="sts-page-shell">
 <header class="sts-page-heading">
@@ -153,6 +157,13 @@ while ($row = $departmentResult->fetch_assoc()) $departments[] = $row['name'];
   <details class="admin-user-editor">
     <summary>Edit access <i class="bi bi-chevron-down"></i></summary>
     <div class="admin-user-editor-body">
+      <div class="admin-user-meta" aria-label="Current access">
+        <strong>Can view:</strong>
+        <?php foreach (user_visible_pages($account) as $page): ?>
+        <span><?= e(ucwords(str_replace(['-', '_'], ' ', $page))) ?></span>
+        <?php endforeach; ?>
+        <?php if (!(int) $account['is_active']): ?><span>Account inactive: no access</span><?php endif; ?>
+      </div>
       <form method="post" action="admin-users.php">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="update_user">
@@ -197,6 +208,6 @@ document.getElementById('userSearch')?.addEventListener('input', event => {
   });
 });
 </script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

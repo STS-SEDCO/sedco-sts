@@ -20,6 +20,8 @@ $userId = (int) $user['id'];
 sts_repair_pending_bpl_stages();
 $role = normalized_role($user['role'] ?? '');
 $department = trim((string) ($user['department'] ?? ''));
+$canReview = user_can_review_applications($user);
+$canReports = user_can_access_page('reports', $user);
 $teaEvaluationMonth = (int) (
     new DateTimeImmutable('now', new DateTimeZone('Asia/Kuala_Lumpur'))
 )->format('n');
@@ -38,7 +40,7 @@ $calendarEvents = [];
 $dashboardTitle = 'Your training workspace';
 $dashboardSubtitle = 'Track applications, follow ups and your training schedule.';
 
-if ($role === 'staff') {
+if (!user_can_review_applications($user)) {
     $countStmt = $db->prepare(
         'SELECT
            COUNT(*) AS total,
@@ -155,40 +157,20 @@ if ($role === 'staff') {
         );
         while ($row = $queueResult->fetch_assoc()) $queue[] = $row;
     } elseif ($stage !== null) {
-        $sqlBase = 'FROM applications
-                    WHERE form_type = "BPL"
-                      AND current_stage = ?
-                      AND status = "pending"';
-
-        if ($role === 'head_of_department') {
-            $sqlBase .= ' AND (
-              assigned_hod_id = ?
-              OR (
-                assigned_hod_id IS NULL
-                AND department = ?
-              )
-            )';
-
-            $countStmt = $db->prepare(
-                'SELECT
-                   COUNT(*) AS pending,
-                   SUM(sla_due_at IS NOT NULL AND sla_due_at < NOW() AND status = "pending") AS overdue
-                 ' . $sqlBase
-            );
-            $countStmt->bind_param('sis', $stage, $userId, $department);
-        } else {
-            $countStmt = $db->prepare(
-                'SELECT
-                   COUNT(*) AS pending,
-                   SUM(sla_due_at IS NOT NULL AND sla_due_at < NOW() AND status = "pending") AS overdue
-                 ' . $sqlBase
-            );
-            $countStmt->bind_param('s', $stage);
+        $counts = ['pending' => 0, 'overdue' => 0];
+        $queueResult = $db->query(
+            'SELECT a.*, u.role AS applicant_role
+             FROM applications a INNER JOIN users u ON u.id = a.user_id
+             WHERE a.form_type = "BPL" AND a.status = "pending"
+             ORDER BY COALESCE(a.sla_due_at, a.submitted_at) ASC'
+        );
+        while ($row = $queueResult->fetch_assoc()) {
+            if (!sts_can_review_application($row, $user)) continue;
+            $counts['pending']++;
+            if (!empty($row['sla_due_at']) && strtotime($row['sla_due_at']) < time()) $counts['overdue']++;
+            $row['review_note'] = '';
+            if (count($queue) < 8) $queue[] = $row;
         }
-
-        $countStmt->execute();
-        $counts = $countStmt->get_result()->fetch_assoc() ?: [];
-        $countStmt->close();
 
         $reviewedStmt = $db->prepare(
             'SELECT COUNT(*) AS total
@@ -216,27 +198,6 @@ if ($role === 'staff') {
         $stats[1] = ['label' => 'Overdue SLA', 'value' => (int) ($counts['overdue'] ?? 0), 'icon' => 'bi-alarm', 'tone' => 'danger'];
         $stats[2] = ['label' => 'Reviewed this month', 'value' => (int) ($reviewed['total'] ?? 0), 'icon' => 'bi-calendar-check', 'tone' => 'success'];
         $stats[3] = ['label' => 'Approved by me', 'value' => (int) ($approved['total'] ?? 0), 'icon' => 'bi-check2-circle', 'tone' => 'brand'];
-
-        $queueSql = 'SELECT application_no, form_type, title, status, current_stage,
-                            review_note, submitted_at, sla_due_at
-                     ' . $sqlBase . '
-                     ORDER BY
-                       CASE WHEN sla_due_at IS NOT NULL AND sla_due_at < NOW() THEN 0 ELSE 1 END,
-                       COALESCE(sla_due_at, submitted_at) ASC
-                     LIMIT 8';
-
-        $queueStmt = $db->prepare($queueSql);
-
-        if ($role === 'head_of_department') {
-            $queueStmt->bind_param('sis', $stage, $userId, $department);
-        } else {
-            $queueStmt->bind_param('s', $stage);
-        }
-
-        $queueStmt->execute();
-        $queueResult = $queueStmt->get_result();
-        while ($row = $queueResult->fetch_assoc()) $queue[] = $row;
-        $queueStmt->close();
 
         if ($role === 'head_of_department' && $teaEvaluationOpen) {
             $followStmt = $db->prepare(
@@ -332,7 +293,7 @@ while ($draft = $draftResult->fetch_assoc()) {
 }
 $draftStmt->close();
 
-if ($role === 'staff') {
+if (user_can_submit_form_type('BPL', $user)) {
     $pendingPkkRequirement = sts_pending_pkk_requirement($userId);
 
     if ($pendingPkkRequirement) {
@@ -435,7 +396,7 @@ $unreadNotifications = sts_unread_notifications($userId);
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-16">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page dashboard-page dashboard-v4" data-page="dashboard" data-role="<?= e($role) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page dashboard-page dashboard-v4" data-page="dashboard" data-role="<?= e($role) ?>">
 <main class="content">
   <div class="dashboard-shell">
     <section class="dashboard-hero-v4">
@@ -448,15 +409,15 @@ $unreadNotifications = sts_unread_notifications($userId);
         <p><?= e($dashboardSubtitle) ?></p>
 
         <div class="dashboard-hero-actions">
-          <a href="<?= $role === 'staff' ? 'task.php' : 'submissions.php' ?>" class="dashboard-primary-action">
-            <i class="bi <?= $role === 'staff' ? 'bi-plus-lg' : 'bi-inbox' ?>"></i>
-            <?= $role === 'staff' ? 'New application' : 'Open review queue' ?>
+          <a href="<?= $canReview ? 'submissions.php' : (user_can_submit_form_type('BPL', $user) ? 'task.php' : 'application-status.php') ?>" class="dashboard-primary-action">
+            <i class="bi <?= $canReview ? 'bi-inbox' : 'bi-clipboard-check' ?>"></i>
+            <?= $canReview ? 'Open review queue' : (user_can_submit_form_type('BPL', $user) ? 'New application' : 'My applications') ?>
           </a>
-          <a href="<?= $role === 'staff' ? 'application-status.php' : 'reports.php' ?>" class="dashboard-secondary-action">
-            <i class="bi <?= $role === 'staff' ? 'bi-clipboard-check' : 'bi-bar-chart-line' ?>"></i>
-            <?= $role === 'staff' ? 'Track application' : 'View reports' ?>
+          <a href="<?= $canReports ? 'reports.php' : 'application-status.php' ?>" class="dashboard-secondary-action">
+            <i class="bi <?= $canReports ? 'bi-bar-chart-line' : 'bi-clipboard-check' ?>"></i>
+            <?= $canReports ? 'View reports' : 'Track application' ?>
           </a>
-          <?php if ($role !== 'staff'): ?>
+          <?php if (user_can_access_page('approval-history', $user)): ?>
           <a href="approval-history.php" class="dashboard-secondary-action">
             <i class="bi bi-clock-history"></i>
             Approval history
@@ -536,11 +497,11 @@ $unreadNotifications = sts_unread_notifications($userId);
       <section class="dashboard-main-card">
         <div class="dashboard-card-heading-v4">
           <div>
-            <span class="dashboard-card-kicker"><?= $role === 'staff' ? 'Recent activity' : 'Priority queue' ?></span>
+            <span class="dashboard-card-kicker"><?= $canReview ? 'Priority queue' : 'Recent activity' ?></span>
             <h2><?= e($dashboardTitle) ?></h2>
-            <p><?= $role === 'staff' ? 'Your latest training records and workflow updates.' : 'Items that need your attention first.' ?></p>
+            <p><?= $canReview ? 'Items that need your attention first.' : 'Your latest training records and workflow updates.' ?></p>
           </div>
-          <a href="<?= $role === 'staff' ? 'application-status.php' : 'submissions.php' ?>">
+          <a href="<?= $canReview ? 'submissions.php' : 'application-status.php' ?>">
             View all <i class="bi bi-arrow-right"></i>
           </a>
         </div>
@@ -558,7 +519,7 @@ $unreadNotifications = sts_unread_notifications($userId);
             $overdue = !empty($item['sla_due_at'])
                 && strtotime((string) $item['sla_due_at']) < time()
                 && $item['status'] === 'pending';
-            $href = $role !== 'staff' && $item['form_type'] === 'BPL'
+            $href = $canReview && $item['form_type'] === 'BPL'
                 ? 'bpl.php?application=' . rawurlencode((string) $item['application_no'])
                 : 'application-detail.php?application=' . rawurlencode((string) $item['application_no']);
           ?>
@@ -686,6 +647,6 @@ window.STS_CALENDAR_EVENTS = <?= json_encode(
 ) ?>;
 </script>
 <script src="dashboard.js?v=20261007-02"></script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

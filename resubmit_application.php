@@ -56,13 +56,10 @@ try {
         throw new RuntimeException('This application is not awaiting correction.');
     }
 
-    $allowedKeys = [
-        'nama', 'bahagian', 'jawatan', 'kursus', 'kaitan_kursus', 'tarikh',
-        'tajuk', 'penganjur', 'tarikh_mula', 'tarikh_tamat', 'tarikh_tutup',
-        'tempat', 'yuran', 'kandungan', 'tempat_tugas',
-        'kenderaan', 'kenderaan_other', 'masa_bertolak', 'masa_kembali',
-        'pendahuluan', 'pendahuluan_nyatakan'
-    ];
+    // Profile identity and review sections cannot be changed through resubmission.
+    $allowedKeys = array_values(array_diff(
+        sts_bpl_applicant_fields(), ['nama', 'bahagian', 'jawatan', 'tarikh']
+    ));
 
     $payload = json_decode((string) $application['payload'], true);
     $payload = is_array($payload) ? $payload : [];
@@ -84,61 +81,13 @@ try {
         }
     }
 
-    foreach ([
-        'nama', 'bahagian', 'jawatan', 'kursus', 'tarikh',
-        'tajuk', 'penganjur', 'tarikh_mula', 'tarikh_tamat',
-        'tempat', 'yuran', 'kandungan'
-    ] as $requiredKey) {
-        if (trim((string) ($payload[$requiredKey] ?? '')) === '') {
-            throw new RuntimeException('Please complete all required fields before resubmitting.');
-        }
-    }
-
+    sts_validate_bpl_payload($payload);
     if (
-        normalized_role((string) ($user['role'] ?? '')) === 'staff'
-        && sts_department_hod((string) ($payload['bahagian'] ?? '')) === null
+        in_array('hod', sts_bpl_required_stages(['applicant_role' => $user['role'] ?? '']), true)
+        && empty($application['assigned_hod_id'])
+        && sts_department_hod((string) ($application['department'] ?? '')) === null
     ) {
-        throw new RuntimeException(
-            'Your department does not have an assigned HOD yet. Please ask the STS administrator to configure the HOD before resubmitting BPL.'
-        );
-    }
-
-    $start = trim((string) ($payload['tarikh_mula'] ?? ''));
-    $end = trim((string) ($payload['tarikh_tamat'] ?? ''));
-    $feeRaw = trim((string) ($payload['yuran'] ?? ''));
-
-    $validDate = static function (string $value): bool {
-        if (!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value)) return false;
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        return $date !== false && $date->format('Y-m-d') === $value;
-    };
-
-    if (!$validDate($start) || !$validDate($end)) {
-        throw new RuntimeException('Please enter valid training start and end dates.');
-    }
-
-    if (strtotime($end) < strtotime($start)) {
-        throw new RuntimeException('Training end date cannot be earlier than the start date.');
-    }
-
-    $cleanFee = preg_replace('/[^0-9.]/', '', $feeRaw) ?? '';
-    if ($cleanFee === '' || !is_numeric($cleanFee)) {
-        throw new RuntimeException('Course fee must be a valid number.');
-    }
-
-    $fee = (float) $cleanFee;
-    if ($fee < 0 || $fee > 1000000) {
-        throw new RuntimeException('Course fee is outside the allowed range.');
-    }
-
-    $vehicles = $payload['kenderaan'] ?? [];
-    $vehicles = is_array($vehicles) ? array_map('strval', $vehicles) : [];
-
-    if (
-        in_array('Lain-lain', $vehicles, true)
-        && trim((string) ($payload['kenderaan_other'] ?? '')) === ''
-    ) {
-        throw new RuntimeException('Please specify the other vehicle.');
+        throw new RuntimeException('Your department does not have an assigned HOD yet. Please contact the STS administrator.');
     }
 
     unset(
@@ -157,7 +106,7 @@ try {
 
     $update = $db->prepare(
         'UPDATE applications
-         SET payload = ?, status = "pending", review_note = NULL,
+         SET payload = ?, title = ?, status = "pending", review_note = NULL,
              sla_due_at = ?, training_start = ?, training_end = ?, followup_due_at = ?
          WHERE id = ?'
     );
@@ -167,8 +116,9 @@ try {
     $followupDueAt = sts_followup_due($trainingEnd, 'PKK');
 
     $update->bind_param(
-        'sssssi',
+        'ssssssi',
         $payloadJson,
+        $payload['tajuk'],
         $slaDueAt,
         $trainingStart,
         $trainingEnd,

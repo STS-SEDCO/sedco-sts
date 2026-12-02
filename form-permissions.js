@@ -36,6 +36,11 @@
   function canEdit(owner) {
     const normalizedOwner = aliases[owner] || owner;
 
+    if (formType === 'PKK' && ['new', 'edit'].includes(mode)) {
+      return ['staff', 'training_section', 'head_of_department', 'general_manager', 'pengerusi_besar', 'admin'].includes(normalizedRole)
+        && normalizedOwner === 'staff';
+    }
+
     if (mode === 'new' && formType === 'BPL') {
       // PHP provides the authenticated authorization decision.
       // Static previews use a role-based fallback without a server session.
@@ -121,8 +126,9 @@
 
     sections.forEach(section => {
       const owner = String(section.dataset.formOwner || '').toLowerCase();
+      const sectionStage = section.dataset.reviewStage || '';
 
-      if (canEdit(owner)) {
+      if (canEdit(owner) && (!sectionStage || sectionStage === currentStage)) {
         unlockSection(section);
       } else {
         lockSection(section, owner);

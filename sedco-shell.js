@@ -38,9 +38,33 @@
     }
   }
 
-  const userRole = String(
+  const rawRole = String(
     body.dataset.role || (!isPhp ? previewUser?.role : '') || ''
   ).toLowerCase();
+  const userRole = rawRole === 'head_of_division' ? 'head_of_department' : rawRole;
+  let allowedPages = [];
+  if (isPhp) {
+    try { allowedPages = JSON.parse(body.dataset.allowedPages || '[]'); } catch {}
+  } else {
+    // Preview navigation only. Real access is enforced by PHP, not browser storage.
+    const reviewers = ['admin','training_section','general_manager','head_of_department','pengerusi_besar'];
+    const formRoles = [...reviewers, 'staff'];
+    const restricted = {
+      submissions: reviewers,
+      'approval-history': [...reviewers, 'finance'],
+      reports: ['admin', 'training_section'],
+      task: formRoles,
+      bpl: formRoles,
+      pkk: formRoles,
+      tea: ['head_of_department']
+    };
+    const pageKey = path.replace(/\.html$/, '');
+    if (!['staff', 'finance', ...reviewers].includes(userRole)
+        || (restricted[pageKey] && !restricted[pageKey].includes(userRole))) {
+      location.replace('dashboard.html');
+      return;
+    }
+  }
 
   // Resolve the saved theme before the page is revealed to avoid a light/dark flash.
   let sedcoTheme = 'light';
@@ -67,16 +91,19 @@
     ['submissions', 'Approval', 'bi-check2-square', pageUrl('submissions')],
     ['approval-history', 'Approval History', 'bi-clock-history', pageUrl('approval-history')],
     ['reports', 'Reports & Analytics', 'bi-bar-chart-line', pageUrl('reports')],
-    ['admin-users', 'User Management', 'bi-people', pageUrl('admin-users')],
-    ['admin-settings', 'System Settings', 'bi-sliders', pageUrl('admin-settings')],
-    ['audit-log', 'Audit Log', 'bi-shield-check', pageUrl('audit-log')]
+    ...(isPhp ? [
+      ['admin-users', 'User Management', 'bi-people', pageUrl('admin-users')],
+      ['admin-settings', 'System Settings', 'bi-sliders', pageUrl('admin-settings')],
+      ['audit-log', 'Audit Log', 'bi-shield-check', pageUrl('audit-log')]
+    ] : [])
   ];
 
   const visibleItems = items.filter(([key]) => {
+    if (isPhp) return Array.isArray(allowedPages) && allowedPages.includes(key);
     if (key === 'training-operations') return ['admin', 'training_section'].includes(userRole);
-    if (['submissions','approval-history'].includes(key)) {
-      return ['admin','training_section','general_manager','head_of_department','pengerusi_besar','finance'].includes(userRole);
-    }
+    if (key === 'task') return ['admin','staff','training_section','general_manager','head_of_department','pengerusi_besar'].includes(userRole);
+    if (key === 'submissions') return ['admin','training_section','general_manager','head_of_department','pengerusi_besar'].includes(userRole);
+    if (key === 'approval-history') return ['admin','training_section','general_manager','head_of_department','pengerusi_besar','finance'].includes(userRole);
     if (key === 'reports') return ['admin','training_section'].includes(userRole);
     if (['admin-users','admin-settings','audit-log'].includes(key)) return userRole === 'admin';
     return true;
@@ -289,7 +316,7 @@
       .then(data => updateNotificationBadge(data?.count || 0))
       .catch(() => updateNotificationBadge(0));
 
-    if (['admin','training_section','general_manager','head_of_department','pengerusi_besar','finance'].includes(userRole)) {
+    if (allowedPages.includes('submissions')) {
       fetch('approval-count.php', { credentials: 'same-origin' })
         .then(response => response.ok ? response.json() : null)
         .then(data => {

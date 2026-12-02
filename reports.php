@@ -200,7 +200,7 @@ $query=http_build_query(array_filter([
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="sedco-saas.css?v=20261007-17"><link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page reports-page" data-page="reports" data-role="<?= e($role) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page reports-page" data-page="reports" data-role="<?= e($role) ?>">
 <main class="sts-page-content"><div class="sts-page-shell">
 <header class="sts-page-heading">
 <div><div class="sts-eyebrow">Insights</div><h1>Reports & Analytics</h1><p>Monitor training demand, approval outcomes, processing time and estimated course fees.</p></div>
@@ -316,5 +316,5 @@ window.STS_REPORT_SERVER_ANALYTICS = <?= json_encode([
   'total' => count($rows),
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>
-<script src="reports.js?v=20261007-04"></script>
-<script src="sedco-shell.js?v=20261008-08"></script></body></html>
+<script src="reports.js?v=20261202-01"></script>
+<script src="sedco-shell.js?v=20261202-01"></script></body></html>

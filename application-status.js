@@ -122,7 +122,7 @@
 
     const required = Array.isArray(application.requiredStages) && application.requiredStages.length
       ? application.requiredStages
-      : ['training','hod','gm','chairman','finance'];
+      : ['training','hod','gm','chairman','training_final'];
 
     const steps = required.map(stage => workflowStepMeta(application, stage));
     const completed = String(application.status || '').toLowerCase() === 'approved';

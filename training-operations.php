@@ -151,7 +151,7 @@ function operations_time(?string $date): string
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
   <link rel="stylesheet" href="training-operations.css?v=20261012-01">
 </head>
-<body class="app-page training-operations-page" data-page="training-operations" data-role="<?= e($role) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page training-operations-page" data-page="training-operations" data-role="<?= e($role) ?>">
 <main class="sts-page-content">
   <div class="sts-page-shell">
     <header class="sts-page-heading">
@@ -289,6 +289,6 @@ function operations_time(?string $date): string
   });
 })();
 </script>
-<script src="sedco-shell.js?v=20261012-01"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

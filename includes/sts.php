@@ -31,6 +31,57 @@ function sts_form_name(string $type): string
     };
 }
 
+function sts_bpl_applicant_fields(): array
+{
+    return [
+        'nama', 'bahagian', 'jawatan', 'tarikh', 'kursus', 'kaitan_kursus',
+        'tajuk', 'penganjur', 'tarikh_mula', 'tarikh_tamat', 'tarikh_tutup',
+        'tempat', 'yuran', 'kandungan', 'tempat_tugas', 'kenderaan',
+        'kenderaan_other', 'masa_bertolak', 'masa_kembali',
+        'pendahuluan', 'pendahuluan_nyatakan',
+    ];
+}
+
+/** Validate both initial submissions and corrections, using the same rules. */
+function sts_validate_bpl_payload(array $payload): void
+{
+    foreach (sts_bpl_applicant_fields() as $key) {
+        if (isset($payload[$key]) && is_array($payload[$key]) && $key !== 'kenderaan') {
+            throw new RuntimeException('Invalid value for ' . $key . '.');
+        }
+    }
+    foreach (['nama', 'bahagian', 'jawatan', 'tarikh', 'kursus', 'kaitan_kursus', 'tajuk', 'penganjur', 'tarikh_mula', 'tarikh_tamat', 'tempat', 'yuran', 'kandungan'] as $key) {
+        if (trim((string) ($payload[$key] ?? '')) === '') {
+            throw new RuntimeException('Please complete all required applicant fields.');
+        }
+    }
+    foreach (['tarikh_mula', 'tarikh_tamat', 'tarikh_tutup'] as $key) {
+        $value = trim((string) ($payload[$key] ?? ''));
+        if ($value === '' && $key === 'tarikh_tutup') continue;
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        if (!$date || $date->format('Y-m-d') !== $value) {
+            throw new RuntimeException('Please enter valid training dates.');
+        }
+    }
+    if ($payload['tarikh_tamat'] < $payload['tarikh_mula']) {
+        throw new RuntimeException('Training end date cannot be earlier than the start date.');
+    }
+    $fee = str_replace([',', 'RM', ' '], '', (string) $payload['yuran']);
+    if (!is_numeric($fee) || (float) $fee < 0 || (float) $fee > 1000000) {
+        throw new RuntimeException('Course fee must be a valid amount between RM 0 and RM 1,000,000.');
+    }
+    $vehicles = $payload['kenderaan'] ?? [];
+    if (!is_array($vehicles) || array_filter($vehicles, 'is_array')) {
+        throw new RuntimeException('Invalid vehicle selection.');
+    }
+    if (in_array('Lain-lain', $vehicles, true) && trim((string) ($payload['kenderaan_other'] ?? '')) === '') {
+        throw new RuntimeException('Please specify the other vehicle.');
+    }
+    if (($payload['pendahuluan'] ?? '') === 'Ya' && trim((string) ($payload['pendahuluan_nyatakan'] ?? '')) === '') {
+        throw new RuntimeException('Please provide details when Pendahuluan is selected as Ya.');
+    }
+}
+
 function sts_setting(string $key, string $default = ''): string
 {
     try {
@@ -807,7 +858,8 @@ function sts_pkk_has_downstream_tea(array $application): bool
 function sts_can_edit_pkk(array $application, array $user): bool
 {
     if (
-        (string) ($application['form_type'] ?? '') !== 'PKK'
+        !user_can_submit_form_type('PKK', $user)
+        || (string) ($application['form_type'] ?? '') !== 'PKK'
         || (int) ($application['user_id'] ?? 0) !== (int) ($user['id'] ?? 0)
         || (string) ($application['status'] ?? '') === 'cancelled'
     ) {
@@ -830,6 +882,9 @@ function sts_can_cancel_pkk(array $application, array $user): bool
  */
 function sts_can_view_full_workflow(array $application, array $user): bool
 {
+    if (!sts_access_user($user)) {
+        return false;
+    }
     $role = normalized_role($user['role'] ?? '');
 
     return in_array($role, ['admin', 'training_section'], true)
@@ -846,6 +901,9 @@ function sts_visible_application_payload(
     array $user,
     array $payload
 ): array {
+    if (!sts_can_view_application($application, $user)) {
+        return [];
+    }
     if (
         strtoupper((string) ($application['form_type'] ?? '')) !== 'BPL'
         || sts_can_view_full_workflow($application, $user)
@@ -877,6 +935,7 @@ function sts_visible_application_payload(
         'chairman'       => ['kelulusan_sedco', 'tarikh_sedco', 'tt_sedco'],
         'training_final' => ['ulasan_final', 'tarikh_final', 'tt_final',
                              'bayaran_kursus', 'pendahuluan_diterima', 'telah_didaftar', 'tarikh_didaftar'],
+        'finance' => ['bayaran_kursus', 'pendahuluan_diterima', 'telah_didaftar', 'tarikh_didaftar'],
         default          => [],
     };
 
@@ -904,6 +963,9 @@ function sts_is_assigned_hod(array $application, array $user): bool
 
 function sts_can_view_application(array $application, array $user): bool
 {
+    if (!sts_access_user($user)) {
+        return false;
+    }
     $role = normalized_role($user['role'] ?? '');
 
     // Workflow custodians may inspect every stage.
@@ -920,7 +982,7 @@ function sts_can_view_application(array $application, array $user): bool
     }
 
     if (
-        !user_can_review_applications($user)
+        !user_can_access_page('approval-history', $user)
         || strtoupper((string) ($application['form_type'] ?? '')) !== 'BPL'
     ) {
         return false;
@@ -940,6 +1002,8 @@ function sts_can_view_application(array $application, array $user): bool
     if (
         (string) ($application['status'] ?? '') === 'pending'
         && (string) ($application['current_stage'] ?? '') === $reviewStage
+        && user_can_review_stage($reviewStage, $user)
+        && sts_stage_prerequisites_met($application)
     ) {
         return true;
     }
@@ -962,6 +1026,46 @@ function sts_can_view_application(array $application, array $user): bool
     $stmt->close();
 
     return $reviewed;
+}
+
+/** SQL equivalent of sts_can_view_application; filter lists before limits/counts. */
+function sts_application_visibility_sql(array $user, string $alias = 'a'): array
+{
+    if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $alias)) {
+        throw new InvalidArgumentException('Invalid application alias.');
+    }
+    if (!sts_access_user($user)) {
+        return ['sql' => '1 = 0', 'types' => '', 'params' => []];
+    }
+    $role = normalized_role($user['role'] ?? '');
+    if (in_array($role, ['admin', 'training_section'], true)) {
+        return ['sql' => '1 = 1', 'types' => '', 'params' => []];
+    }
+    $id = (int) $user['id'];
+    $sql = $alias . '.user_id = ?';
+    $types = 'i';
+    $params = [$id];
+    if (user_can_access_page('approval-history', $user)) {
+        $stage = review_stage_for_role($role);
+        $reviewSql = [];
+        if ($stage !== null && user_can_review_stage($stage, $user)) {
+            $reviewSql[] = '(' . $alias . '.status = "pending" AND ' . $alias . '.current_stage = ?)';
+            $types .= 's';
+            $params[] = $stage;
+        }
+        $reviewSql[] = 'EXISTS (SELECT 1 FROM application_reviews visibility_review WHERE visibility_review.application_id = ' . $alias . '.id AND visibility_review.reviewer_id = ?)';
+        $types .= 'i';
+        $params[] = $id;
+        $scope = '';
+        if ($role === 'head_of_department') {
+            $scope = ' AND (' . $alias . '.assigned_hod_id = ? OR (COALESCE(' . $alias . '.assigned_hod_id, 0) = 0 AND TRIM(COALESCE(' . $alias . '.department, "")) <> "" AND LOWER(TRIM(' . $alias . '.department)) = LOWER(TRIM(?))))';
+            $types .= 'is';
+            $params[] = $id;
+            $params[] = trim((string) ($user['department'] ?? ''));
+        }
+        $sql .= ' OR (' . $alias . '.form_type = "BPL" AND (' . implode(' OR ', $reviewSql) . ')' . $scope . ')';
+    }
+    return ['sql' => '(' . $sql . ')', 'types' => $types, 'params' => $params];
 }
 
 function sts_bpl_applicant_role(array $application): string
@@ -1173,6 +1277,9 @@ function sts_stage_prerequisites_met(array $application): bool
 
 function sts_can_review_application(array $application, array $user): bool
 {
+    if (!sts_access_user($user) || (string) ($application['form_type'] ?? '') !== 'BPL') {
+        return false;
+    }
     if (!sts_stage_prerequisites_met($application)) {
         return false;
     }
@@ -1227,8 +1334,10 @@ function sts_calendar_feed(
         'a.status = "approved"',
         'a.training_start IS NOT NULL',
     ];
-    $params = [];
-    $types = '';
+    $visibility = sts_application_visibility_sql($user);
+    $where[] = $visibility['sql'];
+    $params = $visibility['params'];
+    $types = $visibility['types'];
 
     if ($startDate !== null && $endDate !== null) {
         $where[] = 'a.training_start < ?';
@@ -1238,15 +1347,7 @@ function sts_calendar_feed(
         $types .= 'ss';
     }
 
-    if ($role === 'staff') {
-        $where[] = 'a.user_id = ?';
-        $params[] = $userId;
-        $types .= 'i';
-    } elseif ($role === 'head_of_department') {
-        $where[] = 'LOWER(TRIM(COALESCE(NULLIF(a.department,""),NULLIF(u.department,"")))) = LOWER(TRIM(?))';
-        $params[] = $userDepartment;
-        $types .= 's';
-    } elseif ($filterDepartment !== '') {
+    if ($filterDepartment !== '' && in_array($role, ['admin', 'training_section'], true)) {
         $where[] = 'COALESCE(NULLIF(a.department,""),NULLIF(u.department,"")) = ?';
         $params[] = $filterDepartment;
         $types .= 's';

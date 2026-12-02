@@ -32,6 +32,42 @@ Set these on the PHP host for production:
 
 Local XAMPP defaults are used only when the variables are not set.
 
+## Current approval workflow
+
+BPL: Training initial review → HOD → GM → Pengerusi → Training Final Action → Completed.
+HOD, GM and Pengerusi applicants skip their own approval level and the lower management levels.
+Training applicants require another Training officer at both Training stages. No account can review its own BPL.
+Finance remains available for its own historical actions and is no longer an active approval stage.
+
+For an existing database, back up first and import `MIGRATE_P0_WORKFLOW_V2.sql` into the selected STS database before deploying the PHP update.
+For a new, empty database, import `SQL.sql`. The migration does not delete users or review history.
+
+## Access for each account
+
+| Role | Application visibility | Actions and pages |
+| --- | --- | --- |
+| Staff / Applicant | Own submissions and full own workflow | BPL, own PKK, own drafts, calendar, search, profile and notifications |
+| Training (both individual accounts) | All applications and full activity history | Training initial/final review, own BPL/PKK, operations overview and reports; cannot approve as another role or approve own BPL |
+| HOD / Head of Division | Assigned department at the HOD stage, own historical decisions and own submissions | HOD review, own BPL/PKK and department TEA; full employee history is limited to own account |
+| General Manager | GM stage, own historical decisions and own submissions | GM review and own BPL/PKK |
+| Pengerusi | Pengerusi stage, own historical decisions and own submissions | Pengerusi review and own BPL/PKK |
+| Finance (legacy) | Own records and applications previously reviewed by that account | Historical decisions; no active approval queue or new training forms |
+| Admin | All applications and full history | User access, departments, settings, system health, reports and permitted review actions; cannot review own BPL or bypass independent Training review |
+
+Menus use the same PHP policy as direct page requests. Detail, print, attachment, calendar and search access is checked on the server.
+HODs cannot change their own access department through Profile. Inactive accounts lose access on their next request.
+User Management shows the pages currently allowed for each account. System Health reports missing independent Training reviewers and invalid HOD department assignments.
+
+## Run regression checks
+
+`php tests/workflow-permissions.php` runs the shared policy checks without a database.
+
+`python3 tests/http-access.py` starts a temporary PHP server and tests real logins, direct URLs, payload isolation, a full BPL correction/approval cycle and legacy migrations against MySQL/MariaDB.
+Configure `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` and optionally `STS_PHP` first.
+The fixture resets only `sts_access_test` and `sts_migration_test`; use a test database server.
+Set `STS_BROWSER_CHECKS=1` with Playwright installed to include menu, section-lock and quick-review browser checks.
+GitHub Actions runs all checks on pull requests and `main`.
+
 ## Important
 
 GitHub Pages cannot execute PHP. Use the `.html` pages only for preview. Deploy the PHP files to a PHP/MySQL host for the real application.

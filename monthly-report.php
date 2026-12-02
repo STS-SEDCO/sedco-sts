@@ -262,7 +262,7 @@ $generatedAt = new DateTimeImmutable('now',new DateTimeZone('Asia/Kuala_Lumpur')
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-10">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page monthly-report-page" data-page="reports" data-role="<?= e($role) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page monthly-report-page" data-page="reports" data-role="<?= e($role) ?>">
 <main class="sts-page-content">
   <div class="sts-page-shell">
     <div class="monthly-report-toolbar no-print">
@@ -412,6 +412,6 @@ $generatedAt = new DateTimeImmutable('now',new DateTimeZone('Asia/Kuala_Lumpur')
     </article>
   </div>
 </main>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

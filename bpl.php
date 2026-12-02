@@ -55,15 +55,15 @@ if ($applicationNo !== '') {
         exit('Application not found.');
     }
 
-    if ((string) $application['status'] === 'pending') {
-        $application['current_stage'] = sts_sync_bpl_pending_stage($application);
-    }
-
     $isOwner = (int) $application['user_id'] === (int) $user['id'];
 
     if (!$isOwner && !sts_can_view_application($application, $user)) {
         http_response_code(403);
         exit('You do not have permission to view this application.');
+    }
+
+    if ((string) $application['status'] === 'pending') {
+        $application['current_stage'] = sts_sync_bpl_pending_stage($application);
     }
 
     $mode = 'review';
@@ -137,7 +137,7 @@ $canReviewCurrentStage = $mode === 'review'
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page form-page bpl-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page form-page bpl-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
 
     <!-- Navbar -->
     <!-- Sidebar -->
@@ -148,8 +148,8 @@ $canReviewCurrentStage = $mode === 'review'
         <div class="bpl-workflow-meta">
           <span><i class="bi bi-file-earmark-check"></i><?= e($application['application_no']) ?></span>
           <span><i class="bi bi-person"></i><?= e($application['applicant_name']) ?></span>
-          <span><i class="bi bi-diagram-3"></i><?= e(stage_label($currentStage)) ?></span>
-          <?php if (!empty($application['sla_due_at']) && $applicationStatus === 'pending'): ?>
+          <span><i class="bi bi-diagram-3"></i><?= e(stage_label($showAllReviewSections ? $currentStage : (string) $viewerReviewStage)) ?></span>
+          <?php if (($showAllReviewSections || $canReviewCurrentStage) && !empty($application['sla_due_at']) && $applicationStatus === 'pending'): ?>
           <span class="<?= strtotime((string) $application['sla_due_at']) < time() ? 'is-overdue' : '' ?>">
             <i class="bi bi-alarm"></i>SLA <?= e(date('d M Y, g:i A', strtotime((string) $application['sla_due_at']))) ?>
           </span>
@@ -165,6 +165,9 @@ $canReviewCurrentStage = $mode === 'review'
         <?php
           $correctionFieldLabels = [
               'kursus' => 'Kursus / Seminar',
+              'kaitan_kursus' => 'Kaitan Kursus dengan Tugas',
+              'tarikh_tutup' => 'Tarikh Tutup Pendaftaran',
+              'pendahuluan_nyatakan' => 'Pendahuluan — Nyatakan',
               'tajuk' => 'Tajuk Kursus',
               'penganjur' => 'Penganjur',
               'tarikh_mula' => 'Tarikh Mula',
@@ -390,7 +393,7 @@ $canReviewCurrentStage = $mode === 'review'
 
             <!-- ULASAN D - H -->
             <?php if ($showAllReviewSections || $viewerReviewStage === 'training'): ?>
-            <table class="bpl-section-card bpl-review-card bpl-section-training-review form-section-locked" data-form-owner="training_section" inert aria-disabled="true">
+            <table class="bpl-section-card bpl-review-card bpl-section-training-review form-section-locked" data-review-stage="training" data-form-owner="training_section" inert aria-disabled="true">
                 <tr><th colspan="2"><div class="bpl-table-heading"><span class="bpl-table-heading-icon"><i class="bi bi-chat-square-text"></i></span><div class="bpl-table-heading-copy"><strong>D. ULASAN PENGURUS SEKSYEN LATIHAN</strong><small>Semakan dan ulasan oleh Seksyen Latihan</small></div></div></th></tr>
                 <tr>
                     <td>Ulasan</td>
@@ -425,7 +428,7 @@ $canReviewCurrentStage = $mode === 'review'
             <?php endif; ?>
 
             <?php if ($showAllReviewSections || $viewerReviewStage === 'hod'): ?>
-            <table class="bpl-section-card bpl-review-card bpl-section-hod-review form-section-locked" data-form-owner="head_of_department" inert aria-disabled="true">
+            <table class="bpl-section-card bpl-review-card bpl-section-hod-review form-section-locked" data-review-stage="hod" data-form-owner="head_of_department" inert aria-disabled="true">
                 <tr><th colspan="2"><div class="bpl-table-heading"><span class="bpl-table-heading-icon"><i class="bi bi-person-check"></i></span><div class="bpl-table-heading-copy"><strong>E. ULASAN KETUA / PENGURUS BAHAGIAN</strong><small>Semakan dan ulasan Ketua / Pengurus Bahagian</small></div></div></th></tr>
                 <tr>
                     <td>Ulasan</td>
@@ -460,7 +463,7 @@ $canReviewCurrentStage = $mode === 'review'
             <?php endif; ?>
 
             <?php if ($showAllReviewSections || $viewerReviewStage === 'gm'): ?>
-            <table class="bpl-section-card bpl-review-card bpl-section-gm-review form-section-locked" data-form-owner="general_manager" inert aria-disabled="true">
+            <table class="bpl-section-card bpl-review-card bpl-section-gm-review form-section-locked" data-review-stage="gm" data-form-owner="general_manager" inert aria-disabled="true">
                 <tr><th colspan="2"><div class="bpl-table-heading"><span class="bpl-table-heading-icon"><i class="bi bi-patch-check"></i></span><div class="bpl-table-heading-copy"><strong>F. ULASAN PENGURUS BESAR KUMPULAN SEDCO</strong><small>Keputusan Pengurus Besar Kumpulan SEDCO</small></div></div></th></tr>
                 <tr>
                     <td>Kelulusan</td>
@@ -498,7 +501,7 @@ $canReviewCurrentStage = $mode === 'review'
             <?php endif; ?>
 
             <?php if ($showAllReviewSections || $viewerReviewStage === 'chairman'): ?>
-            <table class="bpl-section-card bpl-review-card bpl-section-admin-review form-section-locked" data-form-owner="pengerusi_besar" inert aria-disabled="true">
+            <table class="bpl-section-card bpl-review-card bpl-section-admin-review form-section-locked" data-review-stage="chairman" data-form-owner="pengerusi_besar" inert aria-disabled="true">
                 <tr><th colspan="2"><div class="bpl-table-heading"><span class="bpl-table-heading-icon"><i class="bi bi-shield-check"></i></span><div class="bpl-table-heading-copy"><strong>G. ULASAN PENGERUSI SEDCO</strong><small>Keputusan dan pengesahan oleh Pengerusi SEDCO</small></div></div></th></tr>
                 <tr>
                     <td colspan="2">
@@ -545,7 +548,7 @@ $canReviewCurrentStage = $mode === 'review'
 
             <!-- H. TINDAKAN SEKSYEN LATIHAN (FINAL ACTION) -->
             <?php if ($showAllReviewSections || $viewerReviewStage === 'training_final'): ?>
-            <table class="bpl-section-card bpl-review-card bpl-section-training-final form-section-locked" data-form-owner="training_section" inert aria-disabled="true">
+            <table class="bpl-section-card bpl-review-card bpl-section-training-final form-section-locked" data-review-stage="training_final" data-form-owner="training_section" inert aria-disabled="true">
                 <tr><th colspan="2"><div class="bpl-table-heading"><span class="bpl-table-heading-icon"><i class="bi bi-check2-all"></i></span><div class="bpl-table-heading-copy"><strong>H. TINDAKAN SEKSYEN LATIHAN</strong><small>Tindakan akhir dan rekod kewangan oleh Seksyen Latihan</small></div></div></th></tr>
                 <tr>
                     <td>Ulasan / Tindakan</td>
@@ -654,9 +657,9 @@ $canReviewCurrentStage = $mode === 'review'
                 </button>
                 <?php elseif ($canReviewCurrentStage): ?>
                 <button type="submit" name="decision" value="approved" class="btn-maroon btn-review-approve">
-                  <i class="bi bi-check2"></i> <?= $currentStage === 'finance' ? 'Approve & Complete' : 'Approve & Continue' ?>
+                  <i class="bi bi-check2"></i> <?= $currentStage === 'training_final' ? 'Approve & Complete' : 'Approve & Continue' ?>
                 </button>
-                <?php if (in_array($currentStage, ['training', 'hod'], true)): ?>
+                <?php if (in_array($currentStage, ['training', 'hod', 'training_final'], true)): ?>
                 <button type="submit" name="decision" value="correction" class="btn-review-secondary" formnovalidate>
                   <i class="bi bi-arrow-counterclockwise"></i> Request Correction
                 </button>
@@ -686,7 +689,7 @@ window.SEDCO_FORM_CONTEXT = {
   role: <?= json_encode($user['role'] ?? 'staff') ?>,
   mode: <?= json_encode($mode) ?>,
   formType: 'BPL',
-  currentStage: <?= json_encode($currentStage) ?>,
+  currentStage: <?= json_encode($showAllReviewSections || $canReviewCurrentStage ? $currentStage : $viewerReviewStage) ?>,
   status: <?= json_encode($applicationStatus) ?>,
   isOwner: <?= json_encode($mode === 'new' ? true : $isOwner) ?>,
   canSubmitBpl: <?= json_encode(user_can_submit_form_type('BPL', $user)) ?>,
@@ -694,11 +697,11 @@ window.SEDCO_FORM_CONTEXT = {
   canResubmitCorrection: <?= json_encode($canResubmitCorrection) ?>
 };
 </script>
-<script src="bpl-workflow.js?v=20261007-07"></script>
-<script src="form-permissions.js?v=20261013-01"></script>
+<script src="bpl-workflow.js?v=20261202-01"></script>
+<script src="form-permissions.js?v=20261202-01"></script>
 <script src="digital-signature.js?v=20261006-03"></script>
 <script src="form-ux.js?v=20261008-07"></script>
 <script src="form-enhancements.js?v=20260930-59"></script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

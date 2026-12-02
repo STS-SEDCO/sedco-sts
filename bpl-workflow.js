@@ -14,7 +14,7 @@
     if (!form) return;
 
     form.querySelectorAll('input[name], textarea[name], select[name]').forEach(field => {
-      if (field.type === 'hidden' || field.name === '_csrf' || field.name === 'application_no') return;
+      if ((field.type === 'hidden' && !field.hasAttribute('data-signature-value')) || field.name === '_csrf' || field.name === 'application_no') return;
 
       const name = field.name.replace(/\[\]$/, '');
       const values = valuesFor(name);
@@ -321,7 +321,8 @@
       training: 'tarikh_latihan',
       hod: 'tarikh_bahagian',
       gm: 'tarikh_pgs',
-      chairman: 'tarikh_sedco'
+      chairman: 'tarikh_sedco',
+      training_final: 'tarikh_final'
     };
 
     const activeDateName = dateByStage[String(context.currentStage || '').toLowerCase()];
@@ -344,13 +345,13 @@
 
       if (
         isActiveReview
-        && String(context.currentStage || '').toLowerCase() === 'finance'
+        && String(context.currentStage || '').toLowerCase() === 'training_final'
         && selected === 'Ya'
       ) {
         registrationDate.value = malaysiaDate();
       } else if (
         isActiveReview
-        && String(context.currentStage || '').toLowerCase() === 'finance'
+        && String(context.currentStage || '').toLowerCase() === 'training_final'
         && selected !== 'Ya'
       ) {
         registrationDate.value = '';

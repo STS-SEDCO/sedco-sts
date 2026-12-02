@@ -20,7 +20,7 @@
 -- Recommended: run a full database backup before importing.
 -- ============================================================
 
-USE sts;
+-- Select the existing STS database before importing; take a backup first.
 
 -- ============================================================
 -- STEP 1: Expand current_stage ENUM on applications table.
@@ -65,7 +65,7 @@ SET
     current_stage = 'training_final',
     sla_due_at    = DATE_ADD(NOW(), INTERVAL 3 DAY)
 WHERE form_type    = 'BPL'
-  AND status       = 'pending'
+  AND status IN ('pending', 'correction')
   AND current_stage = 'finance';
 
 -- ============================================================
@@ -124,6 +124,11 @@ SET a.current_stage = CASE
 END
 WHERE a.form_type  = 'BPL'
   AND a.status     = 'pending';
+
+-- Normalize records whose complete approval chain was already recorded.
+UPDATE applications
+SET status = 'approved', completed_at = COALESCE(completed_at, NOW()), sla_due_at = NULL
+WHERE form_type = 'BPL' AND status = 'pending' AND current_stage = 'completed';
 
 -- ============================================================
 -- STEP 5: Verification

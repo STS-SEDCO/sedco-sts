@@ -45,6 +45,7 @@ unset(
 // The form date is always the actual submission date in Malaysia,
 // never the date a draft was first started or autosaved.
 if ($type === 'BPL') {
+    $payload = array_intersect_key($payload, array_flip(sts_bpl_applicant_fields()));
     $pendingPkkRequirement = sts_pending_pkk_requirement((int) ($user['id'] ?? 0));
 
     if ($pendingPkkRequirement) {
@@ -77,7 +78,7 @@ if ($type === 'BPL') {
     }
 
     if (
-        normalized_role((string) ($user['role'] ?? '')) === 'staff'
+        in_array('hod', sts_bpl_required_stages(['applicant_role' => $user['role'] ?? '']), true)
         && sts_department_hod($payload['bahagian']) === null
     ) {
         http_response_code(422);
@@ -102,55 +103,11 @@ $requiredByType = [
 ];
 
 if ($type === 'BPL') {
-    $start = trim((string) ($payload['tarikh_mula'] ?? ''));
-    $end = trim((string) ($payload['tarikh_tamat'] ?? ''));
-    $feeRaw = trim((string) ($payload['yuran'] ?? ''));
-
-    $validDate = static function (string $value): bool {
-        if (!preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $value)) return false;
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        return $date !== false && $date->format('Y-m-d') === $value;
-    };
-
-    if (!$validDate($start) || !$validDate($end)) {
+    try {
+        sts_validate_bpl_payload($payload);
+    } catch (RuntimeException $error) {
         http_response_code(422);
-        exit('Please enter valid training start and end dates.');
-    }
-
-    if (strtotime($end) < strtotime($start)) {
-        http_response_code(422);
-        exit('Training end date cannot be earlier than the start date.');
-    }
-
-    $cleanFee = preg_replace('/[^0-9.]/', '', $feeRaw) ?? '';
-    if ($cleanFee === '' || !is_numeric($cleanFee)) {
-        http_response_code(422);
-        exit('Course fee must be a valid number.');
-    }
-
-    $fee = (float) $cleanFee;
-    if ($fee < 0 || $fee > 1000000) {
-        http_response_code(422);
-        exit('Course fee is outside the allowed range.');
-    }
-
-    $vehicles = $payload['kenderaan'] ?? [];
-    $vehicles = is_array($vehicles) ? array_map('strval', $vehicles) : [];
-
-    if (
-        in_array('Lain-lain', $vehicles, true)
-        && trim((string) ($payload['kenderaan_other'] ?? '')) === ''
-    ) {
-        http_response_code(422);
-        exit('Please specify the other vehicle.');
-    }
-
-    // Pendahuluan conditional: if "Ya" is selected, Nyatakan is required.
-    if (trim((string) ($payload['pendahuluan'] ?? '')) === 'Ya'
-        && trim((string) ($payload['pendahuluan_nyatakan'] ?? '')) === ''
-    ) {
-        http_response_code(422);
-        exit('Please provide details in the "Nyatakan" field when Pendahuluan is selected as Ya.');
+        exit(e($error->getMessage()));
     }
 }
 

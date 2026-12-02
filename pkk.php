@@ -8,6 +8,10 @@ if (!$user) {
     header('Location: login.php');
     exit;
 }
+if (!user_can_submit_form_type('PKK', $user)) {
+    http_response_code(403);
+    exit('You do not have permission to complete PKK.');
+}
 
 $parent = null;
 $parentPayload = [];
@@ -126,7 +130,7 @@ $formAction = $isEditMode ? 'update_pkk.php' : 'submit_application.php?type=PKK'
   <link rel="stylesheet" href="sedco-saas.css?v=20261006-10">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page form-page pkk-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page form-page pkk-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
   <main class="main-content">
     <div class="container pkk-form-shell">
       <header class="pkk-form-header">
@@ -382,10 +386,10 @@ window.SEDCO_PKK_DATA = <?= json_encode(
   <script>
 window.SEDCO_FORM_CONTEXT = { role: <?= json_encode($user['role'] ?? 'staff') ?>, mode: <?= json_encode($isEditMode ? 'edit' : 'new') ?>, formType: 'PKK' };
 </script>
-<script src="form-permissions.js?v=20261003-06"></script>
+<script src="form-permissions.js?v=20261202-01"></script>
 <script src="digital-signature.js?v=20261006-03"></script>
 <script src="form-ux.js?v=20261008-07"></script>
 <script src="form-enhancements.js?v=20260930-59"></script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

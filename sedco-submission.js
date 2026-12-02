@@ -109,7 +109,9 @@
           ['tarikh', 'tarikh_mula', 'date', 'tarikh_penilaian'],
           now.toISOString().slice(0, 10)
         ),
-        status: 'pending',
+        department: previewUser.department || data.bahagian || '',
+        currentStage: meta.type === 'BPL' ? 'training' : 'completed',
+        status: meta.type === 'BPL' ? 'pending' : 'approved',
         submittedAt: now.toISOString(),
         updatedAt: now.toISOString(),
         data

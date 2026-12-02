@@ -62,7 +62,7 @@ try {
     // Correction is available at Training (initial), HOD, and Training Final stages.
     if ($decision === 'correction' && !in_array($stage, ['training', 'hod', 'training_final'], true)) {
         http_response_code(403);
-        throw new RuntimeException('Correction requests are available only at the Training Department or Head of Department stage.');
+        throw new RuntimeException('Correction requests are available only at Training, HOD or Training Final.');
     }
     $allowedByStage = [
         'training'       => ['ulasan_latihan', 'tarikh_latihan', 'tt_latihan'],
@@ -85,6 +85,12 @@ try {
 
     $allowedKeys = $allowedByStage[$stage] ?? [];
     $submittedFields = array_intersect_key($_POST, array_flip($allowedKeys));
+    foreach ($submittedFields as $value) {
+        if (is_array($value)) {
+            http_response_code(422);
+            throw new RuntimeException('Review fields must contain a single value.');
+        }
+    }
 
     $requiredReviewFields = match ($stage) {
         'training' => $decision === 'correction'
@@ -168,6 +174,15 @@ try {
 
     // Training Final: auto-fill registration date if the course was registered.
     if ($stage === 'training_final') {
+        if ($decision !== 'correction') {
+            $amount = str_replace([',', 'RM', ' '], '', (string) ($payload['bayaran_kursus'] ?? ''));
+            if (!is_numeric($amount) || (float) $amount < 0 || (float) $amount > 1000000
+                || !in_array($payload['pendahuluan_diterima'] ?? '', ['Ya', 'Tidak'], true)
+                || !in_array($payload['telah_didaftar'] ?? '', ['Ya', 'Tidak'], true)) {
+                http_response_code(422);
+                throw new RuntimeException('Please enter a valid payment amount and registration choices.');
+            }
+        }
         $payload['tarikh_didaftar'] = trim((string) ($payload['telah_didaftar'] ?? '')) === 'Ya'
             ? $decisionDate
             : '';
@@ -405,7 +420,8 @@ try {
             $application['department'] ?? null,
             !empty($application['assigned_hod_id'])
                 ? (int) $application['assigned_hod_id']
-                : null
+                : null,
+            $applicantId
         );
     }
 

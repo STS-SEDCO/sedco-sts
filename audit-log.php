@@ -26,7 +26,7 @@ $logs=[]; while($row=$result->fetch_assoc())$logs[]=$row;
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="sedco-saas.css?v=20260930-42"><link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page admin-page" data-page="audit-log" data-role="admin">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page admin-page" data-page="audit-log" data-role="admin">
 <main class="sts-page-content"><div class="sts-page-shell">
 <header class="sts-page-heading"><div><div class="sts-eyebrow">Security</div><h1>Audit Log</h1><p>Recent account, approval and administration activity.</p></div></header>
 <section class="sts-card">
@@ -42,4 +42,4 @@ $logs=[]; while($row=$result->fetch_assoc())$logs[]=$row;
 <?php if(!$logs): ?><tr><td colspan="6" class="text-center py-5 text-muted">No audit records yet.</td></tr><?php endif; ?>
 </tbody></table></div>
 </section>
-</div></main><script src="sedco-shell.js?v=20261008-08"></script></body></html>
+</div></main><script src="sedco-shell.js?v=20261202-01"></script></body></html>

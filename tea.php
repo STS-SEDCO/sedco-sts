@@ -164,7 +164,7 @@ $submissionDatePreview = (new DateTimeImmutable(
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
   <script>function printForm(){ window.print(); }</script>
 </head>
-<body class="app-page form-page tea-page tea-system-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page form-page tea-page tea-system-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
 <main class="tea-system-content">
   <div class="tea-system-shell">
     <header class="tea-system-header">
@@ -479,7 +479,7 @@ window.TEA_PRESELECT_USER_ID = <?= (int) $selectedEmployeeId ?>;
 <script>
 window.SEDCO_FORM_CONTEXT = { role: <?= json_encode($user['role'] ?? 'staff') ?>, mode: 'new', formType: 'TEA' };
 </script>
-<script src="form-permissions.js?v=20261005-04"></script>
+<script src="form-permissions.js?v=20261202-01"></script>
 
 <script>
 (() => {
@@ -934,6 +934,6 @@ window.SEDCO_FORM_CONTEXT = { role: <?= json_encode($user['role'] ?? 'staff') ?>
 })();
 </script>
 <script src="form-enhancements.js?v=20261005-01"></script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

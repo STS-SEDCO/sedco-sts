@@ -71,6 +71,22 @@ function health_count(mysqli $db, string $sql): int
 
 $checks = [
     [
+        'key' => 'training_reviewers',
+        'label' => 'Training reviewer coverage',
+        'description' => 'At least two active Training officers are required so nobody approves their own BPL.',
+        'count' => health_count($db, 'SELECT GREATEST(0, 2 - COUNT(*)) AS total FROM users WHERE is_active = 1 AND role = "training_section"'),
+        'icon' => 'bi-people',
+        'severity' => 'danger',
+    ],
+    [
+        'key' => 'invalid_hod_access',
+        'label' => 'Invalid department reviewer access',
+        'description' => 'Department HOD assignments must point to an active HOD in that department.',
+        'count' => health_count($db, 'SELECT COUNT(*) AS total FROM departments d LEFT JOIN users u ON u.id = d.hod_user_id WHERE d.is_active = 1 AND d.hod_user_id IS NOT NULL AND (u.id IS NULL OR u.is_active <> 1 OR u.role NOT IN ("head_of_department", "head_of_division") OR LOWER(TRIM(COALESCE(u.department, ""))) <> LOWER(TRIM(d.name)))'),
+        'icon' => 'bi-shield-lock',
+        'severity' => 'danger',
+    ],
+    [
         'key' => 'routing',
         'label' => 'BPL without HOD routing',
         'description' => 'BPL records that may not know which HOD should receive the application.',
@@ -271,7 +287,7 @@ $overallTitle = $critical > 0
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-16">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page admin-page system-health-page" data-page="admin-settings" data-role="admin">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page admin-page system-health-page" data-page="admin-settings" data-role="admin">
 <main class="sts-page-content">
   <div class="sts-page-shell">
     <header class="sts-page-heading">
@@ -343,6 +359,6 @@ $overallTitle = $critical > 0
     </section>
   </div>
 </main>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

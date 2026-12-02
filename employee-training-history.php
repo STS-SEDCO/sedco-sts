@@ -18,31 +18,13 @@ $viewerDepartment = trim((string) ($viewer['department'] ?? ''));
 
 function training_history_can_view(array $viewer, array $employee): bool
 {
-    $role = normalized_role($viewer['role'] ?? '');
-
-    if ((int) ($viewer['id'] ?? 0) === (int) ($employee['id'] ?? 0)) {
-        return true;
-    }
-
-    if ($role === 'staff') {
-        return false;
-    }
-
-    if ($role === 'head_of_department') {
-        $viewerDepartment = trim((string) ($viewer['department'] ?? ''));
-        $employeeDepartment = trim((string) ($employee['department'] ?? ''));
-
-        return $viewerDepartment !== ''
-            && $employeeDepartment !== ''
-            && strcasecmp($viewerDepartment, $employeeDepartment) === 0;
-    }
-
-    return in_array(
-        $role,
-        ['admin','training_section','general_manager','pengerusi_besar','finance'],
-        true
+    return sts_access_user($viewer) !== null && (
+        (int) $viewer['id'] === (int) ($employee['id'] ?? 0)
+        || in_array(normalized_role($viewer['role'] ?? ''), ['admin', 'training_section'], true)
     );
 }
+
+$canBrowseEmployees = in_array($viewerRole, ['admin', 'training_section'], true);
 
 $employeeSql =
     'SELECT u.id,u.fullname,u.email,u.department,u.job_title,u.staff_id,u.role,u.is_active
@@ -58,14 +40,10 @@ $employeeSql =
 $employeeParams = [];
 $employeeTypes = '';
 
-if ($viewerRole === 'staff') {
+if (!$canBrowseEmployees) {
     $employeeSql .= ' AND u.id = ?';
     $employeeParams[] = $viewerId;
     $employeeTypes .= 'i';
-} elseif ($viewerRole === 'head_of_department') {
-    $employeeSql .= ' AND LOWER(TRIM(COALESCE(u.department,""))) = LOWER(TRIM(?))';
-    $employeeParams[] = $viewerDepartment;
-    $employeeTypes .= 's';
 }
 
 $employeeSql .= ' ORDER BY u.fullname ASC';
@@ -89,7 +67,7 @@ $employeeStmt->close();
 
 $requestedEmployeeId = max(0, (int) ($_GET['employee'] ?? 0));
 
-if ($viewerRole === 'staff') {
+if (!$canBrowseEmployees && $requestedEmployeeId === 0) {
     $requestedEmployeeId = $viewerId;
 } elseif ($requestedEmployeeId === 0 && count($employees) === 1) {
     $requestedEmployeeId = (int) $employees[0]['id'];
@@ -320,7 +298,7 @@ if ($employee && training_history_can_view($viewer, $employee)) {
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-10">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page employee-history-page" data-page="reports" data-role="<?= e($viewerRole) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page employee-history-page" data-page="reports" data-role="<?= e($viewerRole) ?>">
 <main class="sts-page-content">
   <div class="sts-page-shell">
     <header class="sts-page-heading">
@@ -330,14 +308,14 @@ if ($employee && training_history_can_view($viewer, $employee)) {
         <p>One timeline for courses, BPL, PKK, TEA, training cost and competency outcomes.</p>
       </div>
       <div class="sts-heading-actions">
-        <a class="sts-secondary-btn" href="reports.php"><i class="bi bi-bar-chart-line"></i> Reports</a>
+        <?php if (user_can_access_page('reports', $viewer)): ?><a class="sts-secondary-btn" href="reports.php"><i class="bi bi-bar-chart-line"></i> Reports</a><?php endif; ?>
         <?php if ($employee): ?>
         <button class="sts-primary-btn" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Print history</button>
         <?php endif; ?>
       </div>
     </header>
 
-    <?php if ($viewerRole !== 'staff'): ?>
+    <?php if ($canBrowseEmployees): ?>
     <form class="employee-history-picker" method="get">
       <label>
         <span>Employee</span>
@@ -437,6 +415,6 @@ if ($employee && training_history_can_view($viewer, $employee)) {
     <?php endif; ?>
   </div>
 </main>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

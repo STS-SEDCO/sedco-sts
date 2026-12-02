@@ -6,7 +6,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_login();
 $user = current_user();
 
-if (!$user || !user_can_review_applications($user)) {
+if (!$user || !user_can_access_page('approval-history', $user)) {
     header('Location: dashboard.php');
     exit;
 }
@@ -20,6 +20,7 @@ try {
     $baseSql = '
         SELECT r.id, r.review_stage, r.decision, r.note, r.reviewed_at,
                a.application_no, a.title, a.department, a.status, a.current_stage,
+               a.id AS application_id, a.user_id, a.form_type, a.assigned_hod_id,
                applicant.fullname AS applicant_name,
                reviewer.fullname AS reviewer_name
         FROM application_reviews r
@@ -42,6 +43,14 @@ try {
     $result = $stmt->get_result();
 
     while ($row = $result->fetch_assoc()) {
+        $application = array_replace($row, ['id' => $row['application_id']]);
+        if (!sts_can_view_application($application, $user)) {
+            continue;
+        }
+        if (!sts_can_view_full_workflow($application, $user)) {
+            $row['current_stage'] = $row['review_stage'];
+            $row['status'] = $row['decision'];
+        }
         $history[] = $row;
     }
 
@@ -97,7 +106,7 @@ function approval_status_label(string $status): string
   <link rel="stylesheet" href="sedco-saas.css?v=20261006-06">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page submissions-page approval-history-page" data-page="approval-history" data-role="<?= e($role) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page submissions-page approval-history-page" data-page="approval-history" data-role="<?= e($role) ?>">
 <main class="submissions-content">
   <div class="submissions-shell">
     <header class="submissions-heading approval-history-heading">
@@ -107,10 +116,12 @@ function approval_status_label(string $status): string
         <p>Search approvals, correction requests and rejections across the stages you are authorised to oversee.</p>
       </div>
       <div class="submissions-heading-actions">
+        <?php if (user_can_review_applications($user)): ?>
         <a class="submissions-primary-action" href="submissions.php">
           <i class="bi bi-inbox"></i>
           Open Approval Queue
         </a>
+        <?php endif; ?>
         <a class="submissions-secondary-action" href="dashboard.php">
           <i class="bi bi-grid-1x2"></i>
           Dashboard
@@ -416,6 +427,6 @@ function approval_status_label(string $status): string
   apply();
 })();
 </script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

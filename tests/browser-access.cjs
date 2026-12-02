@@ -1,0 +1,90 @@
+// Optional browser checks: STS_PLAYWRIGHT names an installed Playwright package.
+const { chromium } = require(process.env.STS_PLAYWRIGHT || 'playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+(async () => {
+  const browser = await chromium.launch({executablePath: process.env.STS_CHROMIUM || undefined, headless: true, args:['--no-sandbox']});
+  const base = process.env.STS_TEST_BASE;
+  let checks = 0;
+  const check = (value, message) => { checks++; assert.ok(value, message); };
+  const contexts = [];
+  const login = async number => {
+    const context = await browser.newContext({viewport:{width:1440,height:1000}});
+    contexts.push(context);
+    await context.route('https://cdn.jsdelivr.net/**', async route => {
+      const file = route.request().url().split('/').pop();
+      const cached = process.env.STS_BROWSER_ASSETS && path.join(process.env.STS_BROWSER_ASSETS, file);
+      if (cached && fs.existsSync(cached)) return route.fulfill({path:cached, contentType:file.endsWith('.js') ? 'text/javascript' : 'text/css'});
+      if (process.env.STS_BROWSER_ASSETS) return route.abort();
+      return route.continue();
+    });
+    const page = await context.newPage();
+    await page.goto(base+'login.php');
+    await page.locator('[name="email"]').fill('user'+number+'@access.test');
+    await page.locator('[name="password"]').fill(process.env.STS_TEST_PASSWORD);
+    await Promise.all([page.waitForURL('**/dashboard.php'), page.locator('button[type="submit"]').click()]);
+    return page;
+  };
+  try {
+    const training = await login(4);
+    await training.goto(base+'bpl.php?application=BPL-TEST-TRAINING_FINAL');
+    check(await training.locator('[data-review-stage="training"] textarea').isDisabled(), 'Initial Training section stays locked at final action');
+    check(await training.locator('[data-review-stage="training_final"] textarea').isEnabled(), 'Training Final section unlocks');
+    check(await training.locator('[name="tajuk"]').isDisabled(), 'Training cannot edit applicant course fields');
+    await training.goto(base+'submissions.php');
+    await training.locator('[data-review-id="BPL-TEST-TRAINING_FINAL"][data-review-decision="approved"]').click();
+    await training.locator('#quickReviewModal.show').waitFor();
+    check(await training.locator('#quickReviewFields [name="ulasan_final"]').isVisible(), 'Quick review has final comment');
+    check(await training.locator('#quickReviewFields [name="tt_final"]').count() === 1, 'Quick review has final signature');
+    check(await training.locator('#quickReviewFields [name="bayaran_kursus"]').isVisible(), 'Quick review has payment field');
+    await training.locator('#quickReviewModal [data-bs-dismiss="modal"]').first().click();
+    await training.locator('#quickReviewModal.show').waitFor({state:'hidden'});
+    await training.locator('[data-review-id="BPL-TEST-TRAINING_FINAL"][data-review-decision="correction"]').click();
+    await training.locator('#quickReviewModal.show').waitFor();
+    check(await training.locator('#quickReviewFields [name="ulasan_final"]').isVisible(), 'Final correction has instructions');
+    check(await training.locator('#quickReviewFields [name="correction_fields[]"]').count() > 0, 'Final correction allows field targeting');
+
+    const staff = await login(2);
+    check(await staff.locator('[data-nav-key="submissions"]').count() === 0, 'Staff menu hides approvals');
+    check(await staff.locator('[data-nav-key="reports"]').count() === 0, 'Staff menu hides reports');
+    await staff.goto(base+'bpl.php');
+    check(await staff.locator('[name="tajuk"]').isEnabled(), 'Applicant course fields unlock');
+    check(await staff.locator('[name="ulasan_latihan"]').isDisabled(), 'Applicant cannot edit Training review');
+    check(await staff.locator('[name="ulasan_final"]').isDisabled(), 'Applicant cannot edit final action');
+
+    const hod = await login(6);
+    await hod.goto(base+'bpl.php?application=BPL-TEST-HOD');
+    check(await hod.locator('[name="ulasan_bahagian"]').isEnabled(), 'Assigned HOD section unlocks');
+    check(await hod.locator('[name="ulasan_latihan"]').count() === 0, 'HOD never receives another reviewer section in DOM');
+    check(await hod.locator('[name="tt_final"]').count() === 0, 'HOD never receives final signature');
+    await hod.goto(base+'profile.php');
+    check(await hod.locator('select[name="department"]').isDisabled(), 'HOD department cannot be changed from Profile');
+
+    const finance = await login(10);
+    check(await finance.locator('[data-nav-key="submissions"]').count() === 0, 'Finance menu has no active approval queue');
+    check(await finance.locator('[data-nav-key="approval-history"]').count() === 1, 'Finance can inspect its own legacy actions');
+    check(await finance.locator('[data-nav-key="task"]').count() === 0, 'Finance menu hides application forms');
+
+    // Verify PKK editing with the real shared permission script for every applicant role.
+    for (const role of ['staff','training_section','head_of_department','general_manager','pengerusi_besar','admin']) {
+      const page = await browser.newPage();
+      await page.setContent('<form data-form-owner="staff"><input name="objektif"></form>');
+      await page.evaluate(role => { window.SEDCO_FORM_CONTEXT = {role, mode:'new', formType:'PKK'}; }, role);
+      await page.addScriptTag({path:path.join(__dirname,'../form-permissions.js')});
+      await page.evaluate(() => document.dispatchEvent(new Event('DOMContentLoaded')));
+      check(await page.locator('[name="objektif"]').isEnabled(), role+' can complete its own PKK');
+      await page.close();
+    }
+    if (process.env.STS_BROWSER_SCREENSHOT) {
+      await training.goto(base+'bpl.php?application=BPL-TEST-TRAINING_FINAL');
+      await training.locator('[data-review-stage="training_final"]').scrollIntoViewIfNeeded();
+      await training.screenshot({path:process.env.STS_BROWSER_SCREENSHOT});
+    }
+    console.log('PASS: '+checks+' browser checks for menus, section locks, PKK and Training Final quick review.');
+  } finally {
+    await Promise.all(contexts.map(context => context.close()));
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode=1; });
