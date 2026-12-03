@@ -68,6 +68,20 @@ The fixture resets only `sts_access_test` and `sts_migration_test`; use a test d
 Set `STS_BROWSER_CHECKS=1` with Playwright installed to include menu, section-lock and quick-review browser checks.
 GitHub Actions runs all checks on pull requests and `main`.
 
+### Supabase staging
+
+The PostgreSQL migrations under `supabase/migrations/` prepare a read-only API for the
+planned shared service. Active reviewers can read `sts_review_queue` for actionable BPLs
+and `sts_review_history` for permitted decisions. Applicants read their own full applications.
+The two Training accounts and Admin can read all submitted applications.
+The GitHub Pages preview continues to use browser storage. Hosted sign-in, form submission,
+approvals and file storage still need integration before staff can use the shared service.
+
+GitHub Actions tests the migrations with synthetic accounts in PostgreSQL 17. To run the
+same checks locally, create an empty `sts_role_test` database in a disposable PostgreSQL
+cluster, set the standard `PGHOST`, `PGPORT`, `PGUSER` and `PGPASSWORD` connection
+variables as needed, and run `bash tests/postgres-access.sh`.
+
 ## Important
 
 GitHub Pages cannot execute PHP. Use the `.html` pages only for preview. Deploy the PHP files to a PHP/MySQL host for the real application.
