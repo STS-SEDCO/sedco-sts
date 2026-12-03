@@ -6908,12 +6908,14 @@ body{
 
 
 /* ===== APPLICATION STATUS MODAL FIX V6 ===== */
-/* Keep application detail modals above the fixed SEDCO navbar/sidebar. */
-.status-page .modal{
+/* Keep application and approval dialogs above the fixed navbar and sidebar. */
+.status-page .modal,
+.submissions-page .modal{
   z-index:6200 !important;
 }
 
-body.status-page .modal-backdrop{
+body.status-page .modal-backdrop,
+body.submissions-page .modal-backdrop{
   z-index:6100 !important;
 }
 

@@ -9,10 +9,15 @@ const assert = require('node:assert/strict');
   const base = process.env.STS_TEST_BASE;
   let checks = 0;
   const check = (value, message) => { checks++; assert.ok(value, message); };
-  const contexts = [];
-  const login = async number => {
+  const commonMenu = ['dashboard', 'training-calendar', 'application-status'];
+  const applicantMenu = [...commonMenu, 'task'];
+  const reviewerMenu = [...applicantMenu, 'submissions', 'approval-history'];
+  const trainingMenu = [...reviewerMenu, 'training-operations', 'reports'];
+  const adminMenu = [...trainingMenu, 'admin-users', 'admin-settings', 'audit-log'];
+  const financeMenu = [...commonMenu, 'approval-history'];
+
+  const login = async (number, expectedMenu) => {
     const context = await browser.newContext({viewport:{width:1440,height:1000}});
-    contexts.push(context);
     await context.route('https://cdn.jsdelivr.net/**', async route => {
       const file = route.request().url().split('/').pop();
       const cached = process.env.STS_BROWSER_ASSETS && path.join(process.env.STS_BROWSER_ASSETS, file);
@@ -25,10 +30,14 @@ const assert = require('node:assert/strict');
     await page.locator('[name="email"]').fill('user'+number+'@access.test');
     await page.locator('[name="password"]').fill(process.env.STS_TEST_PASSWORD);
     await Promise.all([page.waitForURL('**/dashboard.php'), page.locator('button[type="submit"]').click()]);
+    await page.locator('[data-nav-key="dashboard"]').waitFor();
+    const menu = await page.locator('[data-nav-key]').evaluateAll(links => links.map(link => link.dataset.navKey));
+    assert.deepEqual(menu.sort(), [...expectedMenu].sort(), 'Dashboard menu for test account ' + number);
+    checks++;
     return page;
   };
   try {
-    const training = await login(4);
+    const training = await login(4, trainingMenu);
     await training.goto(base+'bpl.php?application=BPL-TEST-TRAINING_FINAL');
     check(await training.locator('[data-review-stage="training"] textarea').isDisabled(), 'Initial Training section stays locked at final action');
     check(await training.locator('[data-review-stage="training_final"] textarea').isEnabled(), 'Training Final section unlocks');
@@ -45,16 +54,21 @@ const assert = require('node:assert/strict');
     await training.locator('#quickReviewModal.show').waitFor();
     check(await training.locator('#quickReviewFields [name="ulasan_final"]').isVisible(), 'Final correction has instructions');
     check(await training.locator('#quickReviewFields [name="correction_fields[]"]').count() > 0, 'Final correction allows field targeting');
+    await training.setViewportSize({width:390, height:844});
+    await training.locator('#quickReviewModal .btn-close').click();
+    await training.locator('#quickReviewModal.show').waitFor({state:'hidden'});
+    await training.locator('[data-review-id="BPL-TEST-TRAINING_FINAL"][data-review-decision="approved"]').click();
+    await training.locator('#quickReviewModal .btn-close').click();
+    await training.locator('#quickReviewModal').waitFor({state:'hidden'});
+    checks++;
 
-    const staff = await login(2);
-    check(await staff.locator('[data-nav-key="submissions"]').count() === 0, 'Staff menu hides approvals');
-    check(await staff.locator('[data-nav-key="reports"]').count() === 0, 'Staff menu hides reports');
+    const staff = await login(2, applicantMenu);
     await staff.goto(base+'bpl.php');
     check(await staff.locator('[name="tajuk"]').isEnabled(), 'Applicant course fields unlock');
     check(await staff.locator('[name="ulasan_latihan"]').isDisabled(), 'Applicant cannot edit Training review');
     check(await staff.locator('[name="ulasan_final"]').isDisabled(), 'Applicant cannot edit final action');
 
-    const hod = await login(6);
+    const hod = await login(6, reviewerMenu);
     await hod.goto(base+'bpl.php?application=BPL-TEST-HOD');
     check(await hod.locator('[name="ulasan_bahagian"]').isEnabled(), 'Assigned HOD section unlocks');
     check(await hod.locator('[name="ulasan_latihan"]').count() === 0, 'HOD never receives another reviewer section in DOM');
@@ -62,10 +76,12 @@ const assert = require('node:assert/strict');
     await hod.goto(base+'profile.php');
     check(await hod.locator('select[name="department"]').isDisabled(), 'HOD department cannot be changed from Profile');
 
-    const finance = await login(10);
-    check(await finance.locator('[data-nav-key="submissions"]').count() === 0, 'Finance menu has no active approval queue');
-    check(await finance.locator('[data-nav-key="approval-history"]').count() === 1, 'Finance can inspect its own legacy actions');
-    check(await finance.locator('[data-nav-key="task"]').count() === 0, 'Finance menu hides application forms');
+    // Cover the remaining accounts, including the second Training officer and both HOD role names.
+    for (const [number, menu] of [[1, adminMenu], [3, applicantMenu], [5, trainingMenu],
+      [7, reviewerMenu], [8, reviewerMenu], [9, reviewerMenu], [10, financeMenu], [11, reviewerMenu]]) {
+      const page = await login(number, menu);
+      await page.context().close();
+    }
 
     // Verify PKK editing with the real shared permission script for every applicant role.
     for (const role of ['staff','training_section','head_of_department','general_manager','pengerusi_besar','admin']) {
@@ -84,7 +100,6 @@ const assert = require('node:assert/strict');
     }
     console.log('PASS: '+checks+' browser checks for menus, section locks, PKK and Training Final quick review.');
   } finally {
-    await Promise.all(contexts.map(context => context.close()));
     await browser.close();
   }
 })().catch(error => { console.error(error); process.exitCode=1; });
