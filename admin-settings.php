@@ -152,7 +152,7 @@ $emailCounts = db()->query(
 <link rel="stylesheet" href="sedco-saas.css?v=20261007-06">
 <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page admin-page" data-page="admin-settings" data-role="admin">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page admin-page" data-page="admin-settings" data-role="admin">
 <main class="sts-page-content"><div class="sts-page-shell">
 <header class="sts-page-heading">
 <div><div class="sts-eyebrow">Administration</div><h1>System Settings</h1><p>Configure approval timing, department routing, notifications and calendar events.</p></div>
@@ -218,6 +218,6 @@ $emailCounts = db()->query(
 </section>
 </div>
 </div></main>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

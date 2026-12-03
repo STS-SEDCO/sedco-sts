@@ -61,13 +61,14 @@
 
   function stageLabel(stage) {
     switch (String(stage || '').toLowerCase()) {
-      case 'hod': return 'Head of Department';
-      case 'training': return 'Training Department';
-      case 'gm': return 'General Manager';
-      case 'chairman': return 'Pengerusi';
-      case 'finance': return 'Kewangan';
-      case 'completed': return 'Completed';
-      default: return 'Pending';
+      case 'training':       return 'Training Department';
+      case 'hod':            return 'Head of Department';
+      case 'gm':             return 'General Manager';
+      case 'chairman':       return 'Pengerusi';
+      case 'training_final': return 'Training Department (Final Action)';
+      case 'finance':        return 'Kewangan';  // legacy display only
+      case 'completed':      return 'Completed';
+      default:               return 'Pending';
     }
   }
 
@@ -121,7 +122,7 @@
 
     const required = Array.isArray(application.requiredStages) && application.requiredStages.length
       ? application.requiredStages
-      : ['training','hod','gm','chairman','finance'];
+      : ['training','hod','gm','chairman','training_final'];
 
     const steps = required.map(stage => workflowStepMeta(application, stage));
     const completed = String(application.status || '').toLowerCase() === 'approved';

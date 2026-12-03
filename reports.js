@@ -562,7 +562,7 @@
 
     previewUser = readPreviewUser();
 
-    const allowed = ['admin','training_section','general_manager','head_of_department','head_of_division','pengerusi_besar','finance'];
+    const allowed = ['admin','training_section'];
     if (!previewUser?.email || !allowed.includes(String(previewUser.role || ''))) {
       location.replace('dashboard.html');
       return;

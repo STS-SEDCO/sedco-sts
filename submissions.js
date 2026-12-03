@@ -34,15 +34,16 @@
         previewUser = JSON.parse(localStorage.getItem('sedcoPreviewUser') || 'null');
       } catch {}
 
-      const role = String(previewUser?.role || '').toLowerCase();
+      const rawRole = String(previewUser?.role || '').toLowerCase();
+      const role = rawRole === 'head_of_division' ? 'head_of_department' : rawRole;
+      const email = String(previewUser?.email || '').trim().toLowerCase();
       const department = String(previewUser?.department || '').trim();
 
       const roleStage = {
         training_section:'training',
         head_of_department:'hod',
         general_manager:'gm',
-        pengerusi_besar:'chairman',
-        finance:'finance'
+        pengerusi_besar:'chairman'
       };
 
       submissions = submissions
@@ -50,12 +51,15 @@
         .map(item => {
           const currentStage = String(item.currentStage || item.current_stage || 'training').toLowerCase();
           const itemDepartment = String(item.department || item.data?.bahagian || '').trim();
-          const stageForRole = roleStage[role] || currentStage;
-          const roleCanReview = role === 'admin'
-            || (
-              currentStage === stageForRole
-              && (role !== 'head_of_department' || !department || !itemDepartment || department === itemDepartment)
-            );
+          const stageForRole = roleStage[role];
+          const isTrainingStage = ['training', 'training_final'].includes(currentStage);
+          const self = String(item.ownerEmail || '').toLowerCase() === email;
+          const trainingApplicant = String(item.ownerRole || '') === 'training_section';
+          const roleCanReview = Boolean(email) && !self
+            && ['admin','training_section','head_of_department','general_manager','pengerusi_besar'].includes(role)
+            && !(trainingApplicant && isTrainingStage && role !== 'training_section')
+            && (role === 'admin' || (role === 'training_section' ? isTrainingStage : currentStage === stageForRole))
+            && (role !== 'head_of_department' || (department && itemDepartment && department.toLowerCase() === itemDepartment.toLowerCase()));
 
           return {
             ...item,
@@ -68,7 +72,7 @@
             reviewUrl:item.reviewUrl || 'bpl.html'
           };
         })
-        .filter(item => role === 'admin' || item.canReview);
+        .filter(item => item.canReview);
     }
   }
 
@@ -97,6 +101,7 @@
         return { label:'General Manager', cls:'gm', icon:'bi-person-badge' };
       case 'chairman':
         return { label:'Pengerusi', cls:'chairman', icon:'bi-award' };
+      case 'training_final': return { label: 'Training Final Action', cls: 'training', icon: 'bi-check2-all' };
       case 'finance':
         return { label:'Kewangan', cls:'finance', icon:'bi-cash-stack' };
       case 'completed':
@@ -205,7 +210,7 @@
     tbody.innerHTML = rows.map(item => {
       const meta = statusMeta(item.status);
       const stage = stageMeta(item.currentStage);
-      const canRequestCorrection = ['training','hod'].includes(String(item.currentStage || '').toLowerCase());
+      const canRequestCorrection = ['training','hod','training_final'].includes(String(item.currentStage || '').toLowerCase());
       const action = item.canReview
         ? `<div class="submission-action-group">
              <button class="submission-action-view" type="button" data-submission-id="${escapeHtml(item.id)}" title="View application details">
@@ -347,6 +352,7 @@
       'ulasan_bahagian','tarikh_bahagian','tt_bahagian',
       'kelulusan_pgs','tarikh_pgs','tt_pgs',
       'kelulusan_sedco','tarikh_sedco','tt_sedco',
+      'ulasan_final','tarikh_final','tt_final',
       'bayaran_kursus','pendahuluan_diterima','telah_didaftar','tarikh_didaftar'
     ].includes(key);
   }
@@ -475,7 +481,7 @@
       actions.querySelectorAll('[data-detail-review-decision]').forEach(button => {
         const action = button.dataset.detailReviewDecision;
         button.hidden = action === 'correction'
-          && !['training','hod'].includes(String(item.currentStage || '').toLowerCase());
+          && !['training','hod','training_final'].includes(String(item.currentStage || '').toLowerCase());
       });
     }
 
@@ -563,6 +569,9 @@
   function correctionTargetFields() {
     const fields = [
       ['kursus','Kursus / Seminar'],
+      ['kaitan_kursus','Kaitan Kursus dengan Tugas'],
+      ['tarikh_tutup','Tarikh Tutup Pendaftaran'],
+      ['pendahuluan_nyatakan','Pendahuluan — Nyatakan'],
       ['tajuk','Tajuk Kursus'],
       ['penganjur','Penganjur'],
       ['tarikh_mula','Tarikh Mula'],
@@ -661,8 +670,14 @@
       ].join('');
     }
 
-    if (stage === 'finance') {
+    if (stage === 'training_final') {
+      if (correction) {
+        return correctionTargetFields() + textField('ulasan_final', 'Arahan pembetulan Training Final', fieldValue(item, 'ulasan_final'), {type:'textarea'});
+      }
       return [
+        textField('ulasan_final', 'Ulasan / Tindakan Akhir', fieldValue(item, 'ulasan_final'), {type:'textarea'}),
+        textField('tarikh_final', 'Tarikh tindakan akhir', reviewDate, {type:'date', readonly:true}),
+        signatureField('tt_final', 'Tandatangan Digital Pegawai', fieldValue(item, 'tt_final')),
         textField('bayaran_kursus', 'Bayaran Kursus (RM)', fieldValue(item,'bayaran_kursus'), {
           placeholder:'Contoh: 350.00'
         }),
@@ -737,7 +752,7 @@
     $('quickReviewFields').innerHTML = stageReviewFields(item, decision);
     window.SEDCO_SIGNATURES?.init($('quickReviewFields'));
 
-    if (String(item.currentStage || '').toLowerCase() === 'finance') {
+    if (String(item.currentStage || '').toLowerCase() === 'training_final') {
       const registrationDate = $('quickReviewFields')?.querySelector('[name="tarikh_didaftar"]');
       const registrationChoices = [...($('quickReviewFields')?.querySelectorAll('[name="telah_didaftar"]') || [])];
 
@@ -823,12 +838,23 @@
               || 'Correction requested. Please update the highlighted fields.';
           }
 
-          item.status = decision === 'approved'
-            ? 'approved'
-            : (decision === 'correction' ? 'correction' : 'rejected');
+          const stages = ['training', 'hod', 'gm', 'chairman', 'training_final'].filter(stage => {
+            const skipped = {head_of_department:['hod'], head_of_division:['hod'], general_manager:['hod','gm'], pengerusi_besar:['hod','gm','chairman']};
+            return !(skipped[item.ownerRole] || []).includes(stage);
+          });
+          const reviewedStage = item.currentStage;
+          const nextStage = stages[stages.indexOf(reviewedStage) + 1] || 'completed';
+          item.status = decision === 'approved' ? (nextStage === 'completed' ? 'approved' : 'pending') : decision;
+          item.currentStage = decision === 'approved' ? nextStage : (decision === 'rejected' ? 'completed' : reviewedStage);
+          item.updatedAt = new Date().toISOString();
+          let previewUser = {};
+          try { previewUser = JSON.parse(localStorage.getItem('sedcoPreviewUser') || '{}'); } catch {}
+          item.reviewHistory = [...(item.reviewHistory || []), {stage:reviewedStage, decision, reviewerEmail:previewUser.email, reviewedAt:item.updatedAt}];
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(submissions));
+            const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(all.map(row => String(row.id) === String(item.id) ? {...row, ...item} : row)));
           } catch {}
+          submissions = submissions.filter(row => row !== item);
           bootstrap.Modal.getOrCreateInstance($('quickReviewModal')).hide();
           render();
         }

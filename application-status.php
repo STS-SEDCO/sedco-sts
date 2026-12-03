@@ -127,7 +127,7 @@ $stmt->close();
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-06">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page status-page" data-page="application-status" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page status-page" data-page="application-status" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
 
 <main class="status-content">
   <div class="status-shell">
@@ -321,7 +321,7 @@ window.SEDCO_APPLICATIONS = <?= json_encode(
     | JSON_HEX_QUOT
 ) ?>;
 </script>
-<script src="application-status.js?v=20261007-01"></script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="application-status.js?v=20261202-01"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

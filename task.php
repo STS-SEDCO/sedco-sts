@@ -107,7 +107,7 @@ if ($role === 'head_of_department') {
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-04">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page task-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page task-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
 
 <main class="task-content">
   <div class="task-shell">
@@ -252,6 +252,6 @@ if ($role === 'head_of_department') {
   </div>
 </main>
 
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

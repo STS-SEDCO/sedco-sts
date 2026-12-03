@@ -61,11 +61,10 @@ if ($query !== '') {
         $types .= 's';
     }
 
-    if ($role === 'staff') {
-        $sql .= ' AND a.user_id = ?';
-        $params[] = $userId;
-        $types .= 'i';
-    }
+    $visibility = sts_application_visibility_sql($user);
+    $sql .= ' AND ' . $visibility['sql'];
+    $params = array_merge($params, $visibility['params']);
+    $types .= $visibility['types'];
 
     $sql .= ' ORDER BY a.updated_at DESC, a.submitted_at DESC LIMIT 100';
 
@@ -106,7 +105,7 @@ if ($query !== '') {
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-07">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page global-search-page" data-page="global-search" data-role="<?= e($role) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page global-search-page" data-page="global-search" data-role="<?= e($role) ?>">
 <main class="sts-page-content">
   <div class="sts-page-shell">
     <header class="sts-page-heading global-search-heading">
@@ -209,6 +208,6 @@ if ($query !== '') {
     <?php endif; ?>
   </div>
 </main>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

@@ -21,6 +21,7 @@
       case 'hod': return { label:'Head of Department', cls:'hod', icon:'bi-person-check' };
       case 'gm': return { label:'General Manager', cls:'gm', icon:'bi-person-badge' };
       case 'chairman': return { label:'Pengerusi', cls:'chairman', icon:'bi-award' };
+      case 'training_final': return { label:'Training Final Action', cls:'training', icon:'bi-check2-all' };
       case 'finance': return { label:'Kewangan', cls:'finance', icon:'bi-cash-stack' };
       default: return { label:'Not available', cls:'none', icon:'bi-dash' };
     }

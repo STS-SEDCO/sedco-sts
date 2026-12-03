@@ -15,6 +15,7 @@ if (!$user) {
 $db = db();
 $profileError = null;
 $passwordError = null;
+$departmentAccessLocked = normalized_role($user['role'] ?? '') === 'head_of_department';
 
 $columnResult = $db->query('SHOW COLUMNS FROM users');
 $userColumns = [];
@@ -57,7 +58,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $department = trim((string) ($_POST['department'] ?? ''));
         $jobTitle = trim((string) ($_POST['job_title'] ?? ''));
 
-        if ($fullname === '') {
+        if ($departmentAccessLocked && $department !== (string) ($user['department'] ?? '')) {
+            $profileError = 'Your department access is managed by the administrator.';
+        } elseif ($fullname === '') {
             $profileError = 'Full name is required.';
         } elseif (mb_strlen($fullname) > 120) {
             $profileError = 'Full name is too long.';
@@ -315,11 +318,11 @@ $accessItems = match ($normalizedRole) {
         ['bi-clipboard2-check', 'Complete TEA', 'Submit Training Effectiveness Assessments.'],
     ],
     'training_section' => [
-        ['bi-inbox', 'Training review queue', 'Process applications forwarded by HoD.'],
-        ['bi-diagram-3', 'Manage workflow', 'Forward approved BPL applications to General Manager.'],
+        ['bi-inbox', 'Training review queue', 'Review new BPL applications and complete the final action.'],
+        ['bi-diagram-3', 'Manage workflow', 'Monitor every stage; approval actions stay with the assigned role.'],
     ],
     'general_manager' => [
-        ['bi-patch-check', 'Final approval', 'Make the final decision for BPL applications.'],
+        ['bi-patch-check', 'GM approval', 'Review BPL before the Pengerusi and Training Final stages.'],
         ['bi-inbox', 'Review queue', 'View applications waiting at General Manager stage.'],
     ],
     'admin' => [
@@ -393,7 +396,7 @@ if ($normalizedRole === 'staff') {
     <link rel="stylesheet" href="sedco-saas.css?v=20261007-10">
     <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page profile-page" data-page="profile" data-role="<?= e($normalizedRole) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page profile-page" data-page="profile" data-role="<?= e($normalizedRole) ?>">
 <script>
 try {
   const current = JSON.parse(localStorage.getItem('sedcoPreviewUser') || '{}');
@@ -711,7 +714,8 @@ try {
 
                         <label class="profile-field profile-field-department">
                             <span>Department / Division</span>
-                            <select name="department" <?= !$hasExtendedProfile ? 'disabled' : '' ?>>
+                            <?php if ($departmentAccessLocked): ?><input type="hidden" name="department" value="<?= e((string) ($user['department'] ?? '')) ?>"><?php endif; ?>
+                            <select name="department" <?= !$hasExtendedProfile || $departmentAccessLocked ? 'disabled' : '' ?>>
                                 <option value="">Select SEDCO Department / Division</option>
                                 <?php foreach ($sedcoDepartments as $departmentName): ?>
                                 <option value="<?= e($departmentName) ?>" <?= (string) ($profileDetails['department'] ?? '') === $departmentName ? 'selected' : '' ?>>
@@ -719,7 +723,7 @@ try {
                                 </option>
                                 <?php endforeach; ?>
                             </select>
-                            <small>This is used automatically in BPL Section A and for HoD routing.</small>
+                            <small><?= $departmentAccessLocked ? 'Department access is managed by the administrator.' : 'Used automatically in BPL Section A.' ?></small>
                         </label>
 
                         <label class="profile-field profile-field-job">
@@ -793,7 +797,7 @@ try {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 <script>
 (() => {
   const input = document.getElementById('profilePhotoInput');
@@ -824,7 +828,7 @@ try {
 (() => {
   /* profile department premium dropdown */
   document.querySelectorAll('.profile-modal select[name="department"]').forEach(select => {
-    if (select.dataset.profileCustom === '1') return;
+    if (select.disabled || select.dataset.profileCustom === '1') return;
     select.dataset.profileCustom = '1';
 
     const wrap = document.createElement('div');

@@ -40,7 +40,7 @@ $trainings = $calendarFeed['trainings'];
 $companyEvents = $calendarFeed['company_events'];
 
 $departments = [];
-if (!in_array($role,['staff','head_of_department'],true)) {
+if (in_array($role, ['admin', 'training_section'], true)) {
     $deptResult = $db->query(
         'SELECT DISTINCT department
          FROM applications
@@ -128,7 +128,7 @@ foreach ($companyEvents as $event) {
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-16">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page training-calendar-page" data-page="training-calendar" data-role="<?= e($role) ?>" data-calendar-static="0" data-calendar-month="<?= e($month) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page training-calendar-page" data-page="training-calendar" data-role="<?= e($role) ?>" data-calendar-static="0" data-calendar-month="<?= e($month) ?>">
 <main class="sts-page-content">
   <div class="sts-page-shell">
     <header class="sts-page-heading training-calendar-page-heading">
@@ -142,7 +142,7 @@ foreach ($companyEvents as $event) {
 
     <form class="training-calendar-reference-toolbar" method="get">
       <input type="hidden" name="month" value="<?= e($month) ?>">
-      <?php if (!in_array($role,['staff','head_of_department'],true)): ?>
+      <?php if (in_array($role, ['admin', 'training_section'], true)): ?>
       <label>
         <span>Department</span>
         <select name="department" onchange="this.form.submit()">
@@ -229,7 +229,7 @@ window.STS_TRAINING_CALENDAR_ITEMS = <?= json_encode(
     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP
 ) ?>;
 </script>
-<script src="training-calendar.js?v=20261007-02"></script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="training-calendar.js?v=20261202-01"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

@@ -163,7 +163,7 @@ function detail_value_label(string $key): string
   <link rel="stylesheet" href="sedco-saas.css?v=20261006-10">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page application-detail-page" data-page="application-status" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page application-detail-page" data-page="application-status" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
 <main class="sts-page-content">
   <div class="sts-page-shell">
     <header class="sts-page-heading">
@@ -434,6 +434,6 @@ function detail_value_label(string $key): string
 <?php endif; ?>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>

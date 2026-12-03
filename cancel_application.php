@@ -171,9 +171,9 @@ try {
             'submissions.php',
             'warning'
         );
-    } elseif ($application['current_stage'] === 'finance') {
+    } elseif ($application['current_stage'] === 'training_final') {
         sts_notify_role(
-            ['finance'],
+            ['training_section'],
             'Application cancelled',
             $applicationNo . ' was cancelled by the applicant.',
             'submissions.php',

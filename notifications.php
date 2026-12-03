@@ -63,7 +63,7 @@ function notification_icon(string $type): string
   <link rel="stylesheet" href="sedco-saas.css?v=20261006-12">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
 </head>
-<body class="app-page notifications-page" data-page="notifications" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
+<body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page notifications-page" data-page="notifications" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
 <main class="sts-page-content">
   <div class="sts-page-shell">
     <header class="sts-page-heading">
@@ -157,6 +157,6 @@ function notification_icon(string $type): string
     </section>
   </div>
 </main>
-<script src="sedco-shell.js?v=20261008-08"></script>
+<script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>
