@@ -148,6 +148,8 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@1.57.0
           npx playwright install --with-deps chromium
+      - name: Check preview role visibility and review stages
+        run: node tests/preview-access.cjs
       - name: Real account, database, browser and workflow checks
         env:
           DB_HOST: 127.0.0.1

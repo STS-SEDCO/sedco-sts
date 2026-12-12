@@ -38,22 +38,7 @@
   }
 
   function scopeRows(rows) {
-    const user = readUser();
-    if (!user) return [];
-
-    const role = String(user.role || '').toLowerCase();
-    const email = String(user.email || '').toLowerCase();
-    const dept = String(user.department || '').toLowerCase();
-
-    if (role === 'staff') {
-      return rows.filter(row => String(row.ownerEmail || '').toLowerCase() === email);
-    }
-
-    if (['head_of_department','head_of_division'].includes(role) && dept) {
-      return rows.filter(row => String(row.department || row.data?.bahagian || '').toLowerCase() === dept);
-    }
-
-    return rows;
+    return rows.filter(window.stsPreviewAccess(readUser()).visible);
   }
 
   function render() {

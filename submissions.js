@@ -1,6 +1,7 @@
 (() => {
   const STORAGE_KEY = 'sedcoApplications';
   let submissions = [];
+  let previewEmail = '';
   let filter = 'all';
   const reviewer = window.SEDCO_REVIEWER || {};
 
@@ -34,33 +35,14 @@
         previewUser = JSON.parse(localStorage.getItem('sedcoPreviewUser') || 'null');
       } catch {}
 
-      const rawRole = String(previewUser?.role || '').toLowerCase();
-      const role = rawRole === 'head_of_division' ? 'head_of_department' : rawRole;
-      const email = String(previewUser?.email || '').trim().toLowerCase();
-      const department = String(previewUser?.department || '').trim();
-
-      const roleStage = {
-        training_section:'training',
-        head_of_department:'hod',
-        general_manager:'gm',
-        pengerusi_besar:'chairman'
-      };
-
+      previewEmail = previewUser?.email;
+      const access = window.stsPreviewAccess(previewUser);
       submissions = submissions
         .filter(item => String(item.type || item.form_type || '').toUpperCase() === 'BPL')
         .map(item => {
           const currentStage = String(item.currentStage || item.current_stage || 'training').toLowerCase();
           const itemDepartment = String(item.department || item.data?.bahagian || '').trim();
-          const stageForRole = roleStage[role];
-          const isTrainingStage = ['training', 'training_final'].includes(currentStage);
-          const self = String(item.ownerEmail || '').toLowerCase() === email;
-          const trainingApplicant = String(item.ownerRole || '') === 'training_section';
-          const roleCanReview = Boolean(email) && !self
-            && ['admin','training_section','head_of_department','general_manager','pengerusi_besar'].includes(role)
-            && !(trainingApplicant && isTrainingStage && role !== 'training_section')
-            && (role === 'admin' || (role === 'training_section' ? isTrainingStage : currentStage === stageForRole))
-            && (role !== 'head_of_department' || (department && itemDepartment && department.toLowerCase() === itemDepartment.toLowerCase()));
-
+          const roleCanReview = access.canReview(item);
           return {
             ...item,
             type:'BPL',
@@ -816,44 +798,60 @@
         const item = submissions.find(entry => String(entry.id) === String(id));
 
         if (item) {
-          if (decision === 'correction') {
-            const targets = [...document.querySelectorAll('#quickReviewFields input[name="correction_fields[]"]:checked')]
-              .map(field => field.value);
-
-            if (!targets.length) {
-              const targetError = document.querySelector('[data-quick-correction-error]');
-              if (targetError) targetError.hidden = false;
-              document.querySelector('[data-quick-correction-targets]')?.scrollIntoView({
-                behavior:'smooth',
-                block:'center'
-              });
+          try {
+            const user = JSON.parse(localStorage.getItem('sedcoPreviewUser'));
+            const all = JSON.parse(localStorage.getItem(STORAGE_KEY));
+            const current = all.find(row => String(row.id) === String(id));
+            if (user?.email !== previewEmail || !current || !window.stsPreviewAccess(user).canReview(current) ||
+                (current.currentStage || current.current_stage || 'training') !== item.currentStage ||
+                current.updatedAt !== item.updatedAt) {
+              alert('Application or account changed. Refresh before reviewing.');
               return;
             }
+            const updated = {...current};
+            const note = String($('quickReviewComment')?.value || '').trim();
+            updated.reviewNote = note;
+            if (decision === 'correction') {
+              const targets = [...document.querySelectorAll('#quickReviewFields input[name="correction_fields[]"]:checked')]
+                .map(field => field.value);
 
-            item.data = {
-              ...(item.data || {}),
-              _correction_fields: targets
-            };
-            item.reviewNote = String($('quickReviewComment')?.value || '').trim()
-              || 'Correction requested. Please update the highlighted fields.';
+              if (!targets.length) {
+                const targetError = document.querySelector('[data-quick-correction-error]');
+                if (targetError) targetError.hidden = false;
+                document.querySelector('[data-quick-correction-targets]')?.scrollIntoView({
+                  behavior:'smooth',
+                  block:'center'
+                });
+                return;
+              }
+
+              updated.data = {
+                ...(updated.data || {}),
+                _correction_fields: targets
+              };
+              updated.reviewNote = String($('quickReviewComment')?.value || '').trim()
+                || 'Correction requested. Please update the highlighted fields.';
+            }
+
+            const stages = ['training', 'hod', 'gm', 'chairman', 'training_final'].filter(stage => {
+              const skipped = {head_of_department:['hod'], head_of_division:['hod'], general_manager:['hod','gm'], pengerusi_besar:['hod','gm','chairman']};
+              return !(skipped[updated.ownerRole] || []).includes(stage);
+            });
+            const reviewedStage = item.currentStage;
+            const nextStage = stages[stages.indexOf(reviewedStage) + 1] || 'completed';
+            updated.status = decision === 'approved' ? (nextStage === 'completed' ? 'approved' : 'pending') : decision;
+            updated.currentStage = decision === 'approved' ? nextStage : (decision === 'rejected' ? 'completed' : reviewedStage);
+            updated.updatedAt = new Date().toISOString();
+            updated.reviewHistory = [...(current.reviewHistory || []), {
+              stage:reviewedStage, decision, reviewerEmail:user.email,
+              reviewedAt:updated.updatedAt, note:updated.reviewNote
+            }];
+            all[all.indexOf(current)] = updated;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+          } catch {
+            alert('Review could not be saved. Check browser storage and refresh.');
+            return;
           }
-
-          const stages = ['training', 'hod', 'gm', 'chairman', 'training_final'].filter(stage => {
-            const skipped = {head_of_department:['hod'], head_of_division:['hod'], general_manager:['hod','gm'], pengerusi_besar:['hod','gm','chairman']};
-            return !(skipped[item.ownerRole] || []).includes(stage);
-          });
-          const reviewedStage = item.currentStage;
-          const nextStage = stages[stages.indexOf(reviewedStage) + 1] || 'completed';
-          item.status = decision === 'approved' ? (nextStage === 'completed' ? 'approved' : 'pending') : decision;
-          item.currentStage = decision === 'approved' ? nextStage : (decision === 'rejected' ? 'completed' : reviewedStage);
-          item.updatedAt = new Date().toISOString();
-          let previewUser = {};
-          try { previewUser = JSON.parse(localStorage.getItem('sedcoPreviewUser') || '{}'); } catch {}
-          item.reviewHistory = [...(item.reviewHistory || []), {stage:reviewedStage, decision, reviewerEmail:previewUser.email, reviewedAt:item.updatedAt}];
-          try {
-            const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(all.map(row => String(row.id) === String(item.id) ? {...row, ...item} : row)));
-          } catch {}
           submissions = submissions.filter(row => row !== item);
           bootstrap.Modal.getOrCreateInstance($('quickReviewModal')).hide();
           render();
