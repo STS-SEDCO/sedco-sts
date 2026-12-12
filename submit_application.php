@@ -509,6 +509,7 @@ if ($type === 'PKK') {
 }
 
 $db = db();
+$createdFiles = [];
 $db->begin_transaction();
 
 try {
@@ -608,7 +609,7 @@ try {
     $stmt->close();
 
     sts_save_version($applicationId, $userId, 'submitted', $payload);
-    $attachments = sts_store_attachments($applicationId, $userId);
+    $attachments = sts_store_attachments($applicationId, $userId, $createdFiles);
 
     $draftDelete = $db->prepare(
         'DELETE FROM application_drafts
@@ -618,7 +619,6 @@ try {
     $draftDelete->execute();
     $draftDelete->close();
 
-    $db->commit();
 
     sts_audit(
         'application_submitted',
@@ -666,6 +666,7 @@ try {
         }
     }
 
+    $db->commit();
     header(
         'Location: application-status.php?submitted=1&application='
         . rawurlencode($applicationNo)
@@ -673,6 +674,16 @@ try {
     exit;
 } catch (Throwable $error) {
     $db->rollback();
+    foreach ($createdFiles as $file) {
+        if (is_file($file) && !@unlink($file)) {
+            error_log('STS failed to remove uncommitted attachment ' . basename($file));
+        }
+    }
+    if ($error instanceof StsUploadException) {
+        http_response_code(422);
+        exit(e($error->getMessage()));
+    }
     http_response_code(500);
-    exit('Unable to submit the form. ' . e($error->getMessage()));
+    error_log((string) $error);
+    exit('Unable to submit the form. Please try again or contact the administrator.');
 }

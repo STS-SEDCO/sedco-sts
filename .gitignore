@@ -19,3 +19,5 @@ uploads/applications/*
 # Runtime profile photos
 uploads/profiles/*
 !uploads/profiles/.gitkeep
+!uploads/applications/.htaccess
+/sedco-sts-php.zip

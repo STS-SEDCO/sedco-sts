@@ -32,13 +32,14 @@ if (!$row || !sts_can_view_application($row, $user)) {
     exit('You do not have permission to access this file.');
 }
 
-$path = __DIR__ . '/uploads/applications/' . basename((string) $row['stored_name']);
+$path = sts_attachment_directory() . '/' . basename((string) $row['stored_name']);
 
 if (!is_file($path)) {
     http_response_code(404);
     exit('File not found.');
 }
 
+header('Cache-Control: private, no-store');
 header('Content-Type: ' . ((string) $row['mime_type'] ?: 'application/octet-stream'));
 header('Content-Length: ' . filesize($path));
 header(

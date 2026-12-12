@@ -158,3 +158,10 @@ jobs:
           DB_PASS: sts_ci_only
           STS_BROWSER_CHECKS: '1'
         run: python3 tests/http-access.py
+      - name: Package tested PHP runtime
+        run: python3 scripts/package-sts.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sedco-sts-php
+          path: sedco-sts-php.zip
+          if-no-files-found: error

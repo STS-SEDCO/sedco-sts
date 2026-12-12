@@ -109,7 +109,7 @@ if ($action === 'setup' || $action === 'migration') {
     $connection->query("INSERT INTO applications (application_no,user_id,parent_application_id,form_type,title,department,payload,status,current_stage) VALUES ('PKK-TEST-OWN',2,$approved,'PKK','PKK_TEST_PRIVATE','$departmentA','{}','approved','completed'), ('TEA-TEST-OWN',6,$approved,'TEA','TEA_TEST_PRIVATE','$departmentA','{}','approved','completed')");
     $attachmentApp = $applications['BPL-TEST-HOD'];
     $connection->query("INSERT INTO application_attachments (application_id,uploaded_by,original_name,stored_name,mime_type,file_size) VALUES ($attachmentApp,2,'test.txt','sts-access-test.txt','text/plain',20)");
-    $upload = dirname(__DIR__) . '/uploads/applications';
+    $upload = getenv('STS_ATTACHMENT_DIR') ?: throw new RuntimeException('Test attachment directory required');
     if (!is_dir($upload)) mkdir($upload, 0775, true);
     file_put_contents($upload . '/sts-access-test.txt', 'TEST_ATTACHMENT_DATA');
     echo json_encode(['applications' => $applications]);
@@ -130,6 +130,7 @@ if ($action === 'snapshot') {
     while ($row = $result->fetch_assoc()) { $row['payload'] = json_decode($row['payload'], true); $applications[$row['application_no']] = $row; }
     echo json_encode([
         'applications' => $applications,
+        'attachments' => $connection->query('SELECT * FROM application_attachments')->fetch_all(MYSQLI_ASSOC),
         'reviews' => $connection->query('SELECT * FROM application_reviews')->fetch_all(MYSQLI_ASSOC),
         'notifications' => $connection->query('SELECT user_id, title, message FROM notifications')->fetch_all(MYSQLI_ASSOC),
         'users' => $connection->query('SELECT id, role, department, is_active FROM users')->fetch_all(MYSQLI_ASSOC),

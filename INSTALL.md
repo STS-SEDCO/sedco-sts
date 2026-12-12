@@ -1,0 +1,9 @@
+# Pemasangan SEDCO STS pada PHP dan MySQL
+
+1. Gunakan PHP 8.3 dengan mysqli, fileinfo, mbstring dan sesi PHP. Sediakan HTTPS dan pangkalan data khusus. Uji pada staging dahulu.
+2. Tetapkan document root kepada folder `public` sahaja. Simpan `setup` di luar laman. Kekalkan salinan fail pengguna dan pangkalan data sebelum menaik taraf.
+3. Untuk pangkalan data kosong, import `setup/SQL.sql` sekali sahaja. Untuk versi lama yang serasi, uji `MIGRATE_P0_WORKFLOW_V2.sql` pada salinan dahulu. Jangan gunakan kedua-duanya untuk pemasangan baru.
+4. Tetapkan pemboleh ubah persekitaran pelayan `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` dan `STS_ATTACHMENT_DIR`. Gunakan akaun MySQL khusus. Gunakan laluan mutlak di luar document root untuk lampiran. Pastikan PHP boleh membaca dan menulis ke situ serta ke `public/uploads/profiles`. Bagi naik taraf, salin semua lampiran lama ke direktori peribadi dengan nama fail asal sebelum bertukar. Sekat akses HTTP terus ke `/uploads/applications/` pada pelayan. Tetapkan upload_max_filesize sekurang-kurangnya 5M dan post_max_size melebihi jumlah saiz fail dan medan borang.
+5. Sebelum membuka akses umum, daftar akaun pertama melalui signup.php. Sahkan identiti pemiliknya dan tetapkan peranan admin untuk ID itu melalui pentadbiran pangkalan data. Dalam User Management, semak jabatan dan HOD serta dua pegawai Training yang berasingan. Semak System Health.
+6. Uji BPL dengan lampiran, pembetulan, kelulusan hingga Training Final, PKK dan TEA. Sahkan staf lain tidak boleh membuka lampiran. Uji log keluar dan log masuk semula. Semak Console dan Network untuk ralat, respons HTTP dan log PHP. Versi ini menggunakan polisi akses PHP/MySQL.
+7. Jika ujian gagal, kekalkan laman lama. Untuk pemulihan, pulihkan kod, pangkalan data dan fail daripada sandaran sepadan. Jangan jalankan rollback pada data sebenar tanpa menyemak kesannya.

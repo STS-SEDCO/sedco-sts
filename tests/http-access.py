@@ -55,9 +55,20 @@ class Client:
             code, body, _ = self.request('login.php', {'email': f'user{number}@access.test', 'password': ENV['STS_TEST_PASSWORD'], '_csrf': self.csrf})
             check(code == 302, f'Account {number} authenticates with real PHP session: {code} {body[:200]}')
 
-    def request(self, path, data=None):
-        encoded = None if data is None else urllib.parse.urlencode(data, doseq=True).encode()
-        request = urllib.request.Request(BASE + path, data=encoded)
+    def upload(self, data, files):
+        boundary = secrets.token_hex(24)
+        parts = []
+        for key, value in dict(data, _csrf=self.csrf).items():
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n')
+        for name, content in files:
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="attachments[]"; filename="{name}"\r\nContent-Type: application/octet-stream\r\n\r\n{content}\r\n')
+        parts.append(f'--{boundary}--\r\n')
+        return self.request('submit_application.php?type=BPL', ''.join(parts).encode(),
+                            {'Content-Type': 'multipart/form-data; boundary=' + boundary})
+
+    def request(self, path, data=None, headers=None):
+        encoded = data if data is None or isinstance(data, bytes) else urllib.parse.urlencode(data, doseq=True).encode()
+        request = urllib.request.Request(BASE + path, data=encoded, headers=headers or {})
         try:
             response = self.opener.open(request, timeout=20)
         except urllib.error.HTTPError as error:
@@ -182,10 +193,24 @@ def run():
     start = (dt.date.today() + dt.timedelta(days=15)).isoformat()
     end = (dt.date.today() + dt.timedelta(days=16)).isoformat()
     submission = {'kursus': 'Kursus', 'kaitan_kursus': 'Related to work', 'tajuk': 'HTTP full workflow', 'penganjur': 'Provider', 'tarikh_mula': start, 'tarikh_tamat': end, 'tempat': 'KK', 'yuran': '350', 'kandungan': 'Skills', 'pendahuluan': 'Tidak', 'nama': 'FORGED_NAME', 'ulasan_final': 'FORGED_APPROVAL', 'tt_sedco': 'FORGED_SIGNATURE', 'current_stage': 'completed'}
-    code, body, headers = clients[2].post('submit_application.php?type=BPL', submission)
+    pdf = ('training.pdf', '%PDF-1.4\nTest course\n%%EOF')
+    folder = Path(ENV['STS_ATTACHMENT_DIR'])
+    before_files = set(folder.iterdir())
+    before_apps = fixture('snapshot')['applications']
+    code, body, _ = clients[2].upload(submission, [pdf, ('invalid.pdf', 'plain text')])
+    check(code == 422 and 'Unsupported attachment' in body, 'Reject invalid file in a batch')
+    check(set(folder.iterdir()) == before_files and fixture('snapshot')['applications'] == before_apps,
+          'Failed batch leaves no application or files')
+    code, body, headers = clients[2].upload(submission, [pdf])
     check(code == 302, f'Applicant submits valid BPL: {code} {body[:160]}')
     reference = urllib.parse.parse_qs(urllib.parse.urlsplit(headers['Location']).query)['application'][0]
-    saved = fixture('snapshot')['applications'][reference]
+    snapshot = fixture('snapshot')
+    saved = snapshot['applications'][reference]
+    attachment = next(row for row in snapshot['attachments'] if row['application_id'] == saved['id'])
+    path = 'attachment.php?id=' + str(attachment['id'])
+    check(clients[2].request(path)[1] == pdf[1], 'Owner downloads original file')
+    check(clients[3].request(path)[0] == 403, 'Unrelated staff cannot download')
+    check(clients[3].request('uploads/applications/' + attachment['stored_name'])[0] == 404, 'Uploaded file outside public web root')
     check(saved['payload']['nama'] == 'Test User 2' and 'ulasan_final' not in saved['payload'] and 'tt_sedco' not in saved['payload'], 'Profile identity is canonical and applicant cannot inject approvals')
     sequence = [('training', 4), ('hod', 6), ('gm', 8), ('chairman', 9)]
     for stage, number in sequence:
@@ -244,7 +269,8 @@ if __name__ == '__main__':
         listener.bind(('127.0.0.1', 0))
         port = listener.getsockname()[1]
     BASE = f'http://127.0.0.1:{port}/'
-    with tempfile.TemporaryFile() as log:
+    with tempfile.TemporaryFile() as log, tempfile.TemporaryDirectory() as private_dir:
+        ENV['STS_ATTACHMENT_DIR'] = private_dir
         server = subprocess.Popen([PHP, '-d', 'display_errors=0', '-S', f'127.0.0.1:{port}', '-t', str(ROOT)], env=ENV, stdout=log, stderr=log)
         try:
             for _ in range(100):
@@ -262,4 +288,3 @@ if __name__ == '__main__':
         finally:
             server.terminate()
             server.wait(timeout=10)
-            (ROOT / 'uploads/applications/sts-access-test.txt').unlink(missing_ok=True)
