@@ -235,6 +235,28 @@ def run():
     check(saved['status'] == 'approved' and saved['current_stage'] == 'completed' and saved['completed_at'], 'End-to-end workflow completes')
     check(saved['payload']['tarikh_didaftar'] == dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date().isoformat(), 'Registration date uses Malaysia date')
     check(clients[5].post('review_application.php', dict(review_data('training_final'), application_no=reference))[0] == 403, 'Completed application cannot be approved twice')
+    signature = review_data('training')['tt_latihan']
+    pkk = dict(parent_application_id=saved['id'], objektif='Skills', p1='Trainer', tandatangan=signature)
+    pkk.update({f'perkara{i}': 'Useful' for i in range(1, 6)})
+    pkk.update({f'cadangan{i}': 'Practice' for i in range(1, 4)})
+    pkk.update({f'aspect{i}_p1': 8 for i in range(5)})
+    check(clients[2].post('submit_application.php?type=PKK', pkk)[0] == 403, 'PKK waits for course end')
+    fixture('end_course')
+    check(clients[3].post('submit_application.php?type=PKK', pkk)[0] == 403, 'PKK limited to course owner')
+    code, body, _ = clients[2].post('submit_application.php?type=PKK', pkk)
+    check(code == 302, f'PKK completes after training: {code} {body[:160]}')
+    check(clients[2].post('submit_application.php?type=PKK', pkk)[0] == 403, 'Duplicate PKK denied')
+    tea = {'course_parent_id_1': saved['id'], 'score_1[]': [4,4,4,3,4], 'signature': signature}
+    check(clients[7].post('submit_application.php?type=TEA', tea)[0] == 403, 'TEA restricted to department')
+    code, body, headers = clients[6].post('submit_application.php?type=TEA', tea)
+    if dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).month in [1,6,7,12]:
+        check(code == 302, f'HOD completes evaluation: {code} {body[:160]}')
+        tea_ref = urllib.parse.parse_qs(urllib.parse.urlsplit(headers['Location']).query)['application'][0]
+        result = fixture('snapshot')['applications'][tea_ref]['payload']
+        check(result['total_score_1'] == '19' and result['competency_level_1'] == 'Merit', 'TEA calculates official score')
+        check(clients[6].post('submit_application.php?type=TEA', tea)[0] == 403, 'Duplicate evaluation denied')
+    else:
+        check(code == 403 and 'January' in body, 'TEA respects evaluation window')
     # Actual role-specific skip paths and cross-approval for Training applicants.
     for owner, route in [
         (4, [('training', 5), ('hod', 6), ('gm', 8), ('chairman', 9), ('training_final', 5)]),

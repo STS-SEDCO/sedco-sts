@@ -513,6 +513,26 @@ $createdFiles = [];
 $db->begin_transaction();
 
 try {
+    // Serialize follow-ups for the same BPL before the first consistent read.
+    if ($type === 'PKK' || $type === 'TEA') {
+        $parents = $type === 'PKK' ? [$parentApplicationId] : $evaluatedParentIds;
+        sort($parents, SORT_NUMERIC);
+        $lock = $db->prepare('SELECT id FROM applications WHERE id = ? FOR UPDATE');
+        foreach ($parents as $parentId) {
+            $lock->bind_param('i', $parentId);
+            $lock->execute();
+            $lock->get_result()->free();
+        }
+        $lock->close();
+        foreach ($parents as $parentId) {
+            if (!sts_validate_parent_bpl($parentId, $user, $type)) {
+                $db->rollback();
+                http_response_code(409);
+                exit('This course is no longer available. Refresh the form before continuing.');
+            }
+        }
+    }
+
     do {
         $applicationNo = sprintf(
             'APP-%s-%06d',

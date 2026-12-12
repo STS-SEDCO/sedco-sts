@@ -124,6 +124,14 @@ if ($action === 'deactivate') {
     $connection->query('UPDATE users SET is_active=0 WHERE id=3');
     exit;
 }
+if ($action === 'end_course') {
+    $connection->query("UPDATE applications SET training_start = CURRENT_DATE - INTERVAL 2 DAY,
+        training_end = CURRENT_DATE - INTERVAL 1 DAY
+        WHERE user_id = 2 AND form_type = 'BPL' AND title = 'Corrected HTTP title' AND status = 'approved'");
+    if ($connection->affected_rows !== 1) throw new RuntimeException('Expected one completed course');
+    echo json_encode(['ended' => true]);
+    exit;
+}
 if ($action === 'snapshot') {
     $applications = [];
     $result = $connection->query('SELECT * FROM applications');
