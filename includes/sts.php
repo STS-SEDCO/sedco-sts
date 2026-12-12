@@ -794,7 +794,7 @@ function sts_cancel_application_supported(): bool
     return $supported;
 }
 
-function sts_bpl_has_downstream_tea(int $parentBplId): bool
+function sts_bpl_has_downstream_tea(int $parentBplId, bool $refresh = false): bool
 {
     if ($parentBplId <= 0) {
         return false;
@@ -802,7 +802,7 @@ function sts_bpl_has_downstream_tea(int $parentBplId): bool
 
     static $evaluatedBplIds = null;
 
-    if ($evaluatedBplIds === null) {
+    if ($refresh || $evaluatedBplIds === null) {
         $evaluatedBplIds = [];
 
         $stmt = db()->prepare(

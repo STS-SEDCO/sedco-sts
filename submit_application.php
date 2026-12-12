@@ -524,6 +524,10 @@ try {
             $lock->get_result()->free();
         }
         $lock->close();
+        if ($type === 'TEA') {
+            // Discard the pre-lock snapshot, including secondary courses in a group.
+            sts_bpl_has_downstream_tea($parents[0], true);
+        }
         foreach ($parents as $parentId) {
             if (!sts_validate_parent_bpl($parentId, $user, $type)) {
                 $db->rollback();
