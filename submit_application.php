@@ -509,9 +509,34 @@ if ($type === 'PKK') {
 }
 
 $db = db();
+$createdFiles = [];
 $db->begin_transaction();
 
 try {
+    // Serialize follow-ups for the same BPL before the first consistent read.
+    if ($type === 'PKK' || $type === 'TEA') {
+        $parents = $type === 'PKK' ? [$parentApplicationId] : $evaluatedParentIds;
+        sort($parents, SORT_NUMERIC);
+        $lock = $db->prepare('SELECT id FROM applications WHERE id = ? FOR UPDATE');
+        foreach ($parents as $parentId) {
+            $lock->bind_param('i', $parentId);
+            $lock->execute();
+            $lock->get_result()->free();
+        }
+        $lock->close();
+        if ($type === 'TEA') {
+            // Discard the pre-lock snapshot, including secondary courses in a group.
+            sts_bpl_has_downstream_tea($parents[0], true);
+        }
+        foreach ($parents as $parentId) {
+            if (!sts_validate_parent_bpl($parentId, $user, $type)) {
+                $db->rollback();
+                http_response_code(409);
+                exit('This course is no longer available. Refresh the form before continuing.');
+            }
+        }
+    }
+
     do {
         $applicationNo = sprintf(
             'APP-%s-%06d',
@@ -608,7 +633,7 @@ try {
     $stmt->close();
 
     sts_save_version($applicationId, $userId, 'submitted', $payload);
-    $attachments = sts_store_attachments($applicationId, $userId);
+    $attachments = sts_store_attachments($applicationId, $userId, $createdFiles);
 
     $draftDelete = $db->prepare(
         'DELETE FROM application_drafts
@@ -618,7 +643,6 @@ try {
     $draftDelete->execute();
     $draftDelete->close();
 
-    $db->commit();
 
     sts_audit(
         'application_submitted',
@@ -666,6 +690,7 @@ try {
         }
     }
 
+    $db->commit();
     header(
         'Location: application-status.php?submitted=1&application='
         . rawurlencode($applicationNo)
@@ -673,6 +698,16 @@ try {
     exit;
 } catch (Throwable $error) {
     $db->rollback();
+    foreach ($createdFiles as $file) {
+        if (is_file($file) && !@unlink($file)) {
+            error_log('STS failed to remove uncommitted attachment ' . basename($file));
+        }
+    }
+    if ($error instanceof StsUploadException) {
+        http_response_code(422);
+        exit(e($error->getMessage()));
+    }
     http_response_code(500);
-    exit('Unable to submit the form. ' . e($error->getMessage()));
+    error_log((string) $error);
+    exit('Unable to submit the form. Please try again or contact the administrator.');
 }

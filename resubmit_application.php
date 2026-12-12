@@ -27,6 +27,7 @@ if ($applicationNo === '') {
 }
 
 $db = db();
+$createdFiles = [];
 $db->begin_transaction();
 
 try {
@@ -135,9 +136,8 @@ try {
         $payload
     );
 
-    sts_store_attachments($applicationId, (int) $user['id']);
+    sts_store_attachments($applicationId, (int) $user['id'], $createdFiles);
 
-    $db->commit();
 
     sts_audit(
         'application_resubmitted',
@@ -166,6 +166,7 @@ try {
         (int) $application['user_id']
     );
 
+    $db->commit();
     header(
         'Location: application-status.php?resubmitted=1&application='
         . rawurlencode($applicationNo)
@@ -173,6 +174,15 @@ try {
     exit;
 } catch (Throwable $error) {
     $db->rollback();
+    foreach ($createdFiles as $file) {
+        if (is_file($file) && !@unlink($file)) {
+            error_log('STS failed to remove uncommitted attachment ' . basename($file));
+        }
+    }
+    if ($error instanceof StsUploadException) {
+        http_response_code(422);
+        exit(e($error->getMessage()));
+    }
 
     if (http_response_code() < 400) {
         http_response_code(400);

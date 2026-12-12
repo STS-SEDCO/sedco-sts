@@ -794,7 +794,7 @@ function sts_cancel_application_supported(): bool
     return $supported;
 }
 
-function sts_bpl_has_downstream_tea(int $parentBplId): bool
+function sts_bpl_has_downstream_tea(int $parentBplId, bool $refresh = false): bool
 {
     if ($parentBplId <= 0) {
         return false;
@@ -802,7 +802,7 @@ function sts_bpl_has_downstream_tea(int $parentBplId): bool
 
     static $evaluatedBplIds = null;
 
-    if ($evaluatedBplIds === null) {
+    if ($refresh || $evaluatedBplIds === null) {
         $evaluatedBplIds = [];
 
         $stmt = db()->prepare(
@@ -1477,7 +1477,15 @@ function sts_unread_notifications(int $userId): int
     }
 }
 
-function sts_store_attachments(int $applicationId, int $userId): array
+final class StsUploadException extends RuntimeException {}
+
+function sts_attachment_directory(): string
+{
+    $configured = getenv('STS_ATTACHMENT_DIR');
+    return $configured ?: dirname(__DIR__) . '/uploads/applications';
+}
+
+function sts_store_attachments(int $applicationId, int $userId, array &$createdFiles): array
 {
     $stored = [];
 
@@ -1496,10 +1504,10 @@ function sts_store_attachments(int $applicationId, int $userId): array
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
     ];
 
-    $uploadDir = dirname(__DIR__) . '/uploads/applications';
+    $uploadDir = sts_attachment_directory();
 
-    if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
-        return $stored;
+    if (!is_dir($uploadDir) && !@mkdir($uploadDir, 0700, true) && !is_dir($uploadDir)) {
+        throw new StsUploadException('Attachment storage is unavailable. Contact the administrator.');
     }
 
     $names = $_FILES['attachments']['name'];
@@ -1508,36 +1516,40 @@ function sts_store_attachments(int $applicationId, int $userId): array
     $sizes = $_FILES['attachments']['size'];
 
     foreach ($names as $index => $originalName) {
-        if (($errors[$index] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        if (($errors[$index] ?? null) === UPLOAD_ERR_NO_FILE && $originalName === '') {
             continue;
+        }
+        if (($errors[$index] ?? null) !== UPLOAD_ERR_OK) {
+            throw new StsUploadException('Upload failed. Check the file size and try again.');
         }
 
         $size = (int) ($sizes[$index] ?? 0);
 
         if ($size <= 0 || $size > 5 * 1024 * 1024) {
-            continue;
+            throw new StsUploadException('Use non-empty files up to 5 MB each.');
         }
 
         $tmp = (string) ($tmpNames[$index] ?? '');
 
         if (!is_uploaded_file($tmp)) {
-            continue;
+            throw new StsUploadException('Invalid upload. Please select the file again.');
         }
 
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mime = (string) $finfo->file($tmp);
 
         if (!isset($allowed[$mime])) {
-            continue;
+            throw new StsUploadException('Unsupported attachment. Use PDF, JPG, PNG, DOCX or XLSX.');
         }
 
         $storedName = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
         $destination = $uploadDir . '/' . $storedName;
 
         if (!move_uploaded_file($tmp, $destination)) {
-            continue;
+            throw new StsUploadException('Unable to save the attachment. Contact the administrator.');
         }
 
+        $createdFiles[] = $destination;
         $safeOriginal = mb_substr(basename((string) $originalName), 0, 255);
 
         $stmt = db()->prepare(

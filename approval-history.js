@@ -1,6 +1,5 @@
 (() => {
   const APP_KEY = 'sedcoApplications';
-  const HISTORY_KEY = 'sedcoApprovalHistory';
   let history = [];
   let filter = 'all';
 
@@ -51,14 +50,6 @@
   }
 
   function load() {
-    try {
-      const stored = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      if (Array.isArray(stored) && stored.length) {
-        history = stored;
-        return;
-      }
-    } catch {}
-
     let apps = [];
     try {
       const storedApps = JSON.parse(localStorage.getItem(APP_KEY) || '[]');
@@ -70,19 +61,19 @@
       previewUser = JSON.parse(localStorage.getItem('sedcoPreviewUser') || 'null');
     } catch {}
 
-    history = apps
-      .filter(app => ['approved','correction','rejected'].includes(String(app.status || '').toLowerCase()))
-      .map(app => ({
-        id:app.id || app.application_no || 'Application',
-        title:app.title || app.formName || 'Permohonan Latihan',
-        applicant:app.applicant || app.data?.nama || 'Guest',
-        department:app.department || app.data?.bahagian || 'Not assigned',
-        stage:app.currentStage || app.current_stage || 'training',
-        decision:String(app.status || '').toLowerCase(),
-        note:app.reviewNote || app.review_note || 'No review note',
-        reviewedAt:app.updatedAt || app.submittedAt || new Date().toISOString(),
-        reviewer:previewUser?.fullname || previewUser?.name || 'Preview user'
-      }));
+    const access = window.stsPreviewAccess(previewUser);
+    history = apps.filter(Boolean).flatMap(app => access.decisions(app).map(event => ({
+      id:app.id || app.application_no || 'Application',
+      title:app.title || app.formName || 'Permohonan Latihan',
+      applicant:app.applicant || app.data?.nama || 'Guest',
+      department:app.department || app.data?.bahagian || 'Not assigned',
+      stage:event.stage,
+      decision:event.decision,
+      note:event.note || 'No review note',
+      reviewedAt:event.reviewedAt,
+      reviewer:event.reviewerEmail || 'Not recorded'
+    }))).sort((a,b) => String(b.reviewedAt).localeCompare(String(a.reviewedAt)));
+    history.forEach((entry,index) => { entry.key = String(index); });
   }
 
   function updateStats() {
@@ -142,7 +133,7 @@
           <td><div class="approval-history-note-cell">${escapeHtml(item.note || 'No review note')}</div></td>
           <td><div class="submission-subtext is-history-date">${escapeHtml(formatDate(item.reviewedAt))}</div></td>
           <td class="text-end">
-            <button class="submission-action-view" type="button" data-history-id="${escapeHtml(item.id)}">
+            <button class="submission-action-view" type="button" data-history-id="${item.key}">
               <i class="bi bi-eye"></i><span>View</span>
             </button>
           </td>
@@ -156,7 +147,7 @@
   }
 
   function openDetails(id) {
-    const item = history.find(entry => String(entry.id) === String(id));
+    const item = history.find(entry => entry.key === String(id));
     if (!item) return;
 
     const stage = stageMeta(item.stage);

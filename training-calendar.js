@@ -58,21 +58,7 @@
   }
 
   function scopeRows(rows) {
-    const user = readUser();
-    if (!user) return [];
-
-    const role = String(user.role || '').toLowerCase();
-    const email = String(user.email || '').toLowerCase();
-    const department = String(user.department || '').toLowerCase();
-
-    if (!email) return [];
-    if (['admin', 'training_section'].includes(role)) return rows;
-    return rows.filter(row => String(row.ownerEmail || '').toLowerCase() === email
-      || (Array.isArray(row.reviewHistory) && row.reviewHistory.some(action =>
-        String(action.reviewerEmail || '').toLowerCase() === email
-        && (!['head_of_department', 'head_of_division'].includes(role)
-          || (department && String(row.department || row.data?.bahagian || '').toLowerCase() === department))
-      )));
+    return rows.filter(window.stsPreviewAccess(readUser()).visible);
   }
 
   function staticItems() {
