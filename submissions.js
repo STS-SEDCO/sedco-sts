@@ -833,10 +833,8 @@
                 || 'Correction requested. Please update the highlighted fields.';
             }
 
-            const stages = ['training', 'hod', 'gm', 'chairman', 'training_final'].filter(stage => {
-              const skipped = {head_of_department:['hod'], head_of_division:['hod'], general_manager:['hod','gm'], pengerusi_besar:['hod','gm','chairman']};
-              return !(skipped[updated.ownerRole] || []).includes(stage);
-            });
+            const stages = window.stsPreviewAccess.stages(updated.ownerRole);
+            delete updated.stageLabel;
             const reviewedStage = item.currentStage;
             const nextStage = stages[stages.indexOf(reviewedStage) + 1] || 'completed';
             updated.status = decision === 'approved' ? (nextStage === 'completed' ? 'approved' : 'pending') : decision;

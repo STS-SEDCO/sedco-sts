@@ -5,6 +5,8 @@ global.window = {};
 require('../preview-access.js');
 const policy = window.stsPreviewAccess;
 const app = {id:'BPL01',title:'Course Alpha',type:'BPL',department:'IT',ownerEmail:'staff@test',currentStage:'training',status:'pending'};
+assert.deepEqual(policy.stages('general_manager'),['training','chairman','training_final']);
+assert.deepEqual(policy.stages('pengerusi_besar'),['training','training_final']);
 const account = role => ({role,email:role+'@test',department:'IT'});
 const roles = ['training_section','head_of_department','general_manager','pengerusi_besar','training_section'];
 const stages = ['training','hod','gm','chairman','training_final','completed'];
@@ -54,6 +56,9 @@ assert.equal(policy(account('finance')).visible({...app,reviewHistory:[{reviewer
       assert.equal(row.currentStage,stages[i+1]);
       assert.equal(row.reviewHistory.length,i+1);
     }
+    await login('staff');
+    await open('application-status');
+    assert.equal(await page.locator('.application-progress-step.is-done').count(),5);
     for(const [role,total] of [['training_section',5],['general_manager',1],['finance',0]]){
       await login(role);
       await open('approval-history');

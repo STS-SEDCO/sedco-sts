@@ -29,5 +29,13 @@ window.stsPreviewAccess = (() => {
     }
     return { visible, decisions, canReview };
   }
+  policy.stages = role => {
+    const skipped = {
+      head_of_department:['hod'], head_of_division:['hod'],
+      general_manager:['hod','gm'], pengerusi_besar:['hod','gm','chairman']
+    };
+    const omit = Object.hasOwn(skipped, norm(role)) ? skipped[norm(role)] : [];
+    return ['training','hod','gm','chairman','training_final'].filter(stage => !omit.includes(stage));
+  };
   return policy;
 })();

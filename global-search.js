@@ -32,6 +32,7 @@
       hod:'Head of Department',
       gm:'General Manager',
       chairman:'Pengerusi',
+      training_final:'Training Final Action',
       finance:'Kewangan',
       completed:'Completed'
     }[String(stage || '').toLowerCase()] || 'Pending';

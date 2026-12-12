@@ -73,7 +73,8 @@
   }
 
   function workflowStepMeta(application, stage) {
-    const history = Array.isArray(application.workflow) ? application.workflow : [];
+    const events = window.SEDCO_STATIC_MODE ? application.reviewHistory ?? application.workflow : application.workflow;
+    const history = Array.isArray(events) ? events : [];
     const matches = history.filter(item => String(item.stage || '').toLowerCase() === stage);
     const latest = matches[matches.length - 1] || null;
     const current = String(application.currentStage || '').toLowerCase();
@@ -84,7 +85,7 @@
         cls:'done',
         icon:'bi-check',
         label:stageLabel(stage),
-        detail:(latest.reviewer || 'Approved') + (latest.reviewedAt ? ' · ' + formatDate(latest.reviewedAt) : '')
+        detail:(latest.reviewer || latest.reviewerEmail || 'Approved') + (latest.reviewedAt ? ' · ' + formatDate(latest.reviewedAt) : '')
       };
     }
 
@@ -122,6 +123,7 @@
 
     const required = Array.isArray(application.requiredStages) && application.requiredStages.length
       ? application.requiredStages
+      : window.SEDCO_STATIC_MODE ? window.stsPreviewAccess.stages(application.ownerRole)
       : ['training','hod','gm','chairman','training_final'];
 
     const steps = required.map(stage => workflowStepMeta(application, stage));
@@ -203,7 +205,7 @@
 
     tbody.innerHTML = rows.map(application => {
       const status = statusMeta(application.status);
-      const stage = application.stageLabel || stageLabel(application.currentStage);
+      const stage = window.SEDCO_STATIC_MODE ? stageLabel(application.currentStage) : application.stageLabel || stageLabel(application.currentStage);
       const actionUrl = application.editUrl || application.viewUrl;
       const primaryAction = actionUrl
         ? `<a class="view-btn${application.editUrl ? ' is-correction' : ''}" href="${escapeHtml(actionUrl)}">
