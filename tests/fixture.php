@@ -124,6 +124,37 @@ if ($action === 'deactivate') {
     $connection->query('UPDATE users SET is_active=0 WHERE id=3');
     exit;
 }
+if ($action === 'maintenance_seed') {
+    $connection->query("UPDATE applications SET sla_due_at = DATE_SUB(NOW(),INTERVAL 2 DAY) WHERE application_no='BPL-TEST-HOD'");
+    // Deliberately invalid mail configuration: exercise retry without sending any email.
+    $connection->query("UPDATE system_settings SET setting_value='1' WHERE setting_key='email_notifications'");
+    $connection->query("INSERT INTO email_queue (user_id,recipient_email,subject,body,status,attempts,created_at) VALUES (2,'user2@access.test','Retry fixture','Fixture only','failed',1,DATE_SUB(NOW(),INTERVAL 1 HOUR))");
+    exit;
+}
+if ($action === 'maintenance_snapshot') {
+    echo json_encode([
+        'reminders' => $connection->query("SELECT COUNT(*) AS total FROM notifications WHERE title LIKE 'Approval overdue · BPL-TEST-HOD%'")->fetch_assoc()['total'],
+        'mail' => $connection->query("SELECT status,attempts FROM email_queue WHERE subject='Retry fixture'")->fetch_assoc(),
+    ]);
+    exit;
+}
+if ($action === 'reset_seed') {
+    fixture_sql($connection, file_get_contents(dirname(__DIR__) . '/MIGRATE_PASSWORD_RECOVERY.sql'));
+    fixture_sql($connection, file_get_contents(dirname(__DIR__) . '/MIGRATE_PASSWORD_RECOVERY.sql'));
+    $tokens = ['valid' => bin2hex(random_bytes(32)), 'expired' => bin2hex(random_bytes(32)), 'stale' => bin2hex(random_bytes(32))];
+    foreach (['valid' => 2, 'expired' => 4, 'stale' => 5] as $type => $id) {
+        $hash = hash('sha256', $tokens[$type]);
+        $password = $connection->query("SELECT password FROM users WHERE id=$id")->fetch_assoc()['password'];
+        $fingerprint = hash('sha256', $type === 'stale' ? 'previous hash' : $password);
+        $expiry = $type === 'expired' ? -30 : 30;
+        $stmt = $connection->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,password_fingerprint,expires_at) VALUES (?,?,?,DATE_ADD(NOW(), INTERVAL ? MINUTE))');
+        $stmt->bind_param('issi', $id, $hash, $fingerprint, $expiry);
+        $stmt->execute();
+        $stmt->close();
+    }
+    echo json_encode($tokens);
+    exit;
+}
 if ($action === 'snapshot') {
     $applications = [];
     $result = $connection->query('SELECT * FROM applications');

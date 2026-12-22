@@ -232,6 +232,42 @@ def run():
         if owner == 4:
             notifications = fixture('snapshot')['notifications']
             check(not any(str(row['user_id']) == '4' and own_reference in row['message'] and row['title'] == 'Application ready for review' for row in notifications), 'Training applicant never receives its own reviewer task')
+    # The scheduler must work without a web request, and must not repeat reminders.
+    fixture('maintenance_seed')
+    subprocess.run([PHP, 'jobs/run-maintenance.php'], cwd=ROOT, env=ENV, check=True)
+    first = fixture('maintenance_snapshot')
+    check(int(first['reminders']) > 0, 'Maintenance generates due approval reminders')
+    check(first['mail']['status'] == 'failed' and int(first['mail']['attempts']) == 2, 'Maintenance retries a failed email without configured transport')
+    subprocess.run([PHP, 'jobs/run-maintenance.php'], cwd=ROOT, env=ENV, check=True)
+    second = fixture('maintenance_snapshot')
+    check(second['reminders'] == first['reminders'], 'Repeated maintenance does not duplicate reminders')
+    check(Client().request('jobs/run-maintenance.php')[0] == 404, 'Scheduler is not exposed over HTTP')
+    # Verify generic requests, CSRF, expired/stale tokens, one-time consumption and session invalidation.
+    reset_client = Client()
+    code, body, headers = reset_client.request('forgot-password.php')
+    check(code == 200 and 'no-store' in headers.get('Cache-Control', ''), 'Forgot password form is not cached')
+    reset_client.csrf = re.search(r'name="_csrf" value="([^"]+)"', body).group(1)
+    check(reset_client.request('forgot-password.php', {'email':'unknown@access.test'})[0] == 419, 'Forgot password requires CSRF')
+    code, body, _ = reset_client.post('forgot-password.php', {'email':'unknown@access.test'})
+    check(code == 200 and 'If an active account exists' in body, 'Forgot password gives a generic result')
+    tokens = fixture('reset_seed')
+    new_password = secrets.token_urlsafe(24)
+    for kind in ['expired', 'stale', 'valid', 'valid']:
+        token = tokens[kind]
+        code, body, headers = reset_client.request('reset-password.php?token=' + token)
+        check(code == 200 and headers.get('Referrer-Policy') == 'no-referrer', 'Reset form prevents referrer disclosure')
+        reset_client.csrf = re.search(r'name="_csrf" value="([^"]+)"', body).group(1)
+        code, body, headers = reset_client.post('reset-password.php', {'token':token, 'password':new_password, 'confirmation':new_password})
+        if kind == 'valid' and tokens.get('consumed') is None:
+            check(code == 302 and headers.get('Location') == 'login.php?password_reset=1', 'Valid token resets the password')
+            tokens['consumed'] = True
+        else:
+            check(code == 200 and 'invalid or expired' in body, 'Expired, stale and used reset tokens are rejected')
+    check(clients[2].request('dashboard.php')[0] == 302, 'Password reset invalidates other sessions')
+    code, body, _ = reset_client.request('login.php')
+    reset_client.csrf = re.search(r'name="_csrf" value="([^"]+)"', body).group(1)
+    check(reset_client.post('login.php', {'email':'user2@access.test','password':ENV['STS_TEST_PASSWORD']})[0] == 200, 'Old password is rejected')
+    check(reset_client.post('login.php', {'email':'user2@access.test','password':new_password})[0] == 302, 'New password works')
     fixture('deactivate')
     check(clients[3].request('dashboard.php')[0] == 302, 'Deactivated account loses an existing session immediately')
     print(f'PASS: {checks} real HTTP, session, page, visibility, payload and full-workflow checks.')

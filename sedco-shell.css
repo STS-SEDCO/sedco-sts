@@ -5013,7 +5013,7 @@ body.app-page > .sedco-navbar .sedco-top-notification-badge{
   body.app-page.sedco-shell-ready > .card-container,
   body.app-page.sedco-shell-ready > .profile-content,
   body.app-page.sedco-shell-ready > .status-content{
-    animation:sedcoShellReveal .14s ease-out both;
+    animation:none;
   }
 
   @keyframes sedcoShellReveal{
@@ -5651,5 +5651,127 @@ body.app-page > .sedco-navbar .sedco-top-notification-badge{
       flex-basis:34px !important;
       padding:2px !important;
     }
+  }
+}
+
+/* ===== SCREEN THEME AND RESPONSIVE CONSISTENCY 2026-12-22 ===== */
+@media screen {
+  body.app-page.sedco-dark-mode .dashboard-action-empty,
+  body.app-page.sedco-dark-mode .dashboard-empty-v3,
+  body.app-page.sedco-dark-mode .dashboard-action-count,
+  body.app-page.sedco-dark-mode .dashboard-floating-chip,
+  body.app-page.sedco-dark-mode .dashboard-selected-day,
+  body.app-page.sedco-dark-mode .dashboard-queue-empty,
+  body.app-page.sedco-dark-mode .task-form-card,
+  body.app-page.sedco-dark-mode .task-form-card-locked,
+  body.app-page.sedco-dark-mode .status-panel,
+  body.app-page.sedco-dark-mode .status-toolbar,
+  body.app-page.sedco-dark-mode .status-empty,
+  body.app-page.sedco-dark-mode .submission-stat-card,
+  body.app-page.sedco-dark-mode .submissions-panel,
+  body.app-page.sedco-dark-mode .submissions-toolbar,
+  body.app-page.sedco-dark-mode .submissions-advanced-filters,
+  body.app-page.sedco-dark-mode .submission-empty,
+  body.app-page.sedco-dark-mode .reviewer-summary-card,
+  body.app-page.sedco-dark-mode .notification-panel,
+  body.app-page.sedco-dark-mode .notification-list,
+  body.app-page.sedco-dark-mode .notification-item,
+  body.app-page.sedco-dark-mode .sts-empty-state,
+  body.app-page.sedco-dark-mode .training-calendar-empty,
+  body.app-page.sedco-dark-mode .training-calendar-list,
+  body.app-page.sedco-dark-mode .profile-hero-card,
+  body.app-page.sedco-dark-mode .profile-completion-card,
+  body.app-page.sedco-dark-mode .profile-panel,
+  body.app-page.sedco-dark-mode .profile-access-panel,
+  body.app-page.sedco-dark-mode .profile-activity-panel,
+  body.app-page.sedco-dark-mode .profile-empty-activity,
+  body.app-page.sedco-dark-mode .profile-access-list,
+  body.app-page.sedco-dark-mode .admin-user-card,
+  body.app-page.sedco-dark-mode .admin-user-toolbar,
+  body.app-page.sedco-dark-mode .health-card,
+  body.app-page.sedco-dark-mode .application-detail-hero,
+  body.app-page.sedco-dark-mode .employee-history-empty,
+  body.app-page.sedco-dark-mode .employee-course-card,
+  body.app-page.sedco-dark-mode .global-search-empty,
+  body.app-page.sedco-dark-mode .cancel-warning-card,
+  body.app-page.sedco-dark-mode .modal-content {
+    background:#202024 !important;
+    border-color:#3d3d44 !important;
+    color:#f0f0f3 !important;
+    box-shadow:none !important;
+  }
+  body.app-page.sedco-dark-mode :is(.dashboard-action-empty,.dashboard-empty-v3,.status-empty,.submission-empty,.sts-empty-state,.notification-item,.task-form-card,.profile-panel,.profile-completion-card,.employee-course-card,.health-card) :is(h2,h3,h4,strong,b,label) {
+    color:#f3f3f5 !important;
+  }
+  body.app-page.sedco-dark-mode :is(.dashboard-action-empty,.dashboard-empty-v3,.status-empty,.submission-empty,.sts-empty-state,.notification-item,.task-form-card,.profile-panel,.profile-completion-card,.employee-course-card,.health-card) :is(p,small,.text-muted) {
+    color:#bcbcc4 !important;
+  }
+  body.app-page.sedco-dark-mode .dashboard-action-empty>span {
+    color:#94d9ae !important;
+    background:#243e31 !important;
+  }
+  body.app-page.sedco-dark-mode .dashboard-card-kicker,
+  body.app-page.sedco-dark-mode .task-eyebrow,
+  body.app-page.sedco-dark-mode .status-eyebrow,
+  body.app-page.sedco-dark-mode .submissions-eyebrow,
+  body.app-page.sedco-dark-mode .profile-kicker,
+  body.app-page.sedco-dark-mode .profile-panel-kicker,
+  body.app-page.sedco-dark-mode .modal-kicker,
+  body.app-page.sedco-dark-mode .submission-modal-kicker {
+    color:#f2b9bd !important;
+  }
+  body.app-page.sedco-dark-mode :is(.status-heading,.submissions-heading,.task-heading,.profile-heading) :is(h1,h2) {
+    color:#f5f5f7 !important;
+  }
+  body.app-page.sedco-dark-mode :is(.status-heading,.submissions-heading,.task-heading,.profile-heading) p {
+    color:#bcbcc4 !important;
+  }
+  body.app-page.sedco-dark-mode .modal-content :is(.modal-header,.modal-body,.modal-footer) {
+    background:#202024 !important;
+    border-color:#3d3d44 !important;
+    color:#f0f0f3 !important;
+  }
+  body.app-page.sedco-dark-mode .modal-content :is(.modal-title,.form-label) {color:#f5f5f7 !important}
+  body.app-page.sedco-dark-mode .modal-content .btn-close {filter:invert(1)}
+  body.app-page.sedco-dark-mode input::placeholder,
+  body.app-page.sedco-dark-mode textarea::placeholder {color:#a5a5af !important}
+  body.app-page.sedco-dark-mode :is(input,select,textarea) {color-scheme:dark}
+  body.app-page.sedco-dark-mode :is(.dashboard-action-item,.dashboard-queue-item):focus-visible,
+  body.app-page.sedco-dark-mode :is(a,button):focus-visible {
+    outline:2px solid #e6a6aa;
+    outline-offset:3px;
+  }
+}
+@media screen and (max-width:760px) {
+  body.app-page > :is(main,.content,.main-content,.profile-content,.status-content,.card-container,.form-container) {
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  body.app-page :is(.status-table-wrap,.submissions-table-wrap,.report-table-wrap,.audit-table-wrap,.monthly-report-table-wrap) {
+    max-width:100%;
+    min-width:0;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  body.app-page :is(.status-heading-actions,.submissions-heading-actions,.sts-heading-actions,.profile-action-group,.submissions-toolbar,.status-toolbar,.admin-user-toolbar) {
+    max-width:100%;
+    min-width:0;
+    flex-wrap:wrap;
+  }
+  body.app-page :is(.dashboard-action-empty,.notification-item,.employee-course-card,.admin-user-card) {
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  body.app-page :is(.status-toolbar,.submissions-toolbar,.report-filter-bar,.admin-user-toolbar) :is(input,select) {
+    max-width:100%;
+    min-width:0;
+  }
+}
+
+@media screen {
+  html[data-sedco-theme="dark"], html[data-sedco-theme="dark"] body.app-page:not(.sedco-shell-ready) {
+    background:#18181b !important;
+    color-scheme:dark;
   }
 }

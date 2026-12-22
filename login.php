@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['fullname'] = $user['fullname'];
             $_SESSION['role'] = $user['role'];
+            $_SESSION['password_fingerprint'] = hash('sha256', $user['password']);
 
             if (!empty($_POST['remember'])) {
                 setcookie('sedco_email', $user['email'], [
@@ -125,6 +126,8 @@ $rememberedEmail = (string) ($_COOKIE['sedco_email'] ?? '');
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01" stroke-linecap="round"></path></svg>
               <span><?= e($error) ?></span>
             </div>
+          <?php elseif (isset($_GET['password_reset'])): ?>
+            <div class="sts-login-alert sts-login-alert-success" role="status">Password reset successful. Sign in with your new password.</div>
           <?php elseif (isset($_GET['registered'])): ?>
             <div class="sts-login-alert sts-login-alert-success" role="status">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9" stroke-linecap="round" stroke-linejoin="round"></path></svg>
@@ -169,6 +172,7 @@ $rememberedEmail = (string) ($_COOKIE['sedco_email'] ?? '');
                 <input type="checkbox" name="remember" id="remember" <?= $rememberedEmail !== '' ? 'checked' : '' ?>>
                 <span>Remember my email</span>
               </label>
+              <a href="forgot-password.php">Forgot password?</a>
             </div>
 
             <button type="submit" class="sts-login-submit">

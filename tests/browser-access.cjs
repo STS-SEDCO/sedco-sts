@@ -154,6 +154,16 @@ const assert = require('node:assert/strict');
     check(!(await previewDepartment.isEditable()), 'Blank preview department remains read-only');
 
     await staff.evaluate(() => localStorage.setItem('sedcoTheme','dark'));
+    await staff.goto(base+'dashboard.html');
+    await darkSurface(staff, '.dashboard-action-empty');
+    await readableText(staff, '.dashboard-action-empty strong');
+    await staff.setViewportSize({width:390,height:844});
+    check(await staff.locator('.dashboard-action-empty').first().evaluate(el => el.getBoundingClientRect().width <= window.innerWidth), 'Dashboard empty card fits narrow screen');
+    await staff.goto(base+'application-status.html');
+    await darkSurface(staff, '.status-panel');
+    await staff.goto(base+'profile.html');
+    await darkSurface(staff, '.profile-panel');
+    await staff.setViewportSize({width:1440,height:1000});
     await staff.goto(base+'pkk.html');
     await darkSurface(staff, '.pkk-form-shell');
     await darkSurface(staff, '.pkk-form-card');

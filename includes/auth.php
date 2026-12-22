@@ -42,7 +42,7 @@ function current_user(): ?array
     }
 
     $stmt = db()->prepare(
-        'SELECT id, fullname, email, phone_number, staff_id, department, job_title, role, is_active, created_at
+        'SELECT id, fullname, email, phone_number, staff_id, department, job_title, role, is_active, created_at, password
          FROM users
          WHERE id = ?
          LIMIT 1'
@@ -54,12 +54,14 @@ function current_user(): ?array
     $cachedUser = $result->fetch_assoc() ?: null;
     $stmt->close();
 
-    if ($cachedUser === null || (int) ($cachedUser['is_active'] ?? 1) !== 1) {
+    if ($cachedUser === null || (int) ($cachedUser['is_active'] ?? 1) !== 1
+        || !hash_equals(hash('sha256', (string) ($cachedUser['password'] ?? '')), (string) ($_SESSION['password_fingerprint'] ?? ''))) {
         $cachedUser = null;
         $_SESSION = [];
         session_destroy();
     }
 
+    if ($cachedUser !== null) unset($cachedUser['password']);
     return $cachedUser;
 }
 

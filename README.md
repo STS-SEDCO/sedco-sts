@@ -93,3 +93,16 @@ GitHub Pages cannot execute PHP. Use the `.html` pages only for preview. Deploy 
 - Passwords are stored with PHP `password_hash()`.
 - Public signup creates Staff accounts only; privileged roles should be assigned by an administrator.
 - Database credentials are read from environment variables and are not committed to the repository.
+
+
+## Password recovery and scheduled maintenance (PHP host only)
+
+1. Back up the database, then apply `MIGRATE_PASSWORD_RECOVERY.sql` to an existing database before deploying these changes. Fresh installations already include the table in `SQL.sql`.
+2. Set `STS_PUBLIC_BASE_URL` to the actual HTTPS application directory (not GitHub Pages). Set the verified sender address in Admin Settings and configure the host's PHP mail transport (SMTP/MTA). Password recovery uses the registered account email independently of the optional workflow email setting.
+3. Configure a host cron job through the hosting panel to run every 15 minutes with the same DB environment as the PHP application. Example (replace paths):
+   `*/15 * * * * /usr/bin/php /path/to/sts/jobs/run-maintenance.php`
+   The command checks SLA and PKK/TEA reminders, retries queued/failed mail up to five total attempts and deletes expired reset tokens. Existing page-triggered reminders continue to work. Do not expose the job through HTTP.
+4. Verify mail delivery with an authorized test inbox and monitor cron and queue failures in System Health. A successful PHP mail return means accepted by the local mail transport, not guaranteed inbox delivery. Retry after transport interruption can duplicate a message if the process stopped between sending and recording the result.
+5. Password reset tokens are short-lived, hashed at rest, single-use and invalidated by password changes. Reset links must not be logged by the hosting access logs; configure query-string redaction or disable request URL logging for the reset endpoint. Existing sessions will need to sign in again when the session fingerprint check is first deployed.
+
+GitHub Pages has no PHP, MySQL, mail transport or cron. Its Forgot password page explains this limitation and does not accept real passwords or send email.

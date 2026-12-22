@@ -20,11 +20,12 @@ $logs=[]; while($row=$result->fetch_assoc())$logs[]=$row;
 ?>
 <!DOCTYPE html>
 <html lang="en"><head>
+  <script>try { document.documentElement.dataset.sedcoTheme = localStorage.getItem('sedcoTheme') === 'dark' ? 'dark' : 'light'; } catch (_) {}</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Smart Training System: Audit Log</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="sedco-saas.css?v=20260930-42"><link rel="stylesheet" href="sedco-shell.css?v=20261222-02">
+<link rel="stylesheet" href="sedco-saas.css?v=20260930-42"><link rel="stylesheet" href="sedco-shell.css?v=20261222-03">
 </head>
 <body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page admin-page" data-page="audit-log" data-role="admin">
 <main class="sts-page-content"><div class="sts-page-shell">
@@ -42,4 +43,4 @@ $logs=[]; while($row=$result->fetch_assoc())$logs[]=$row;
 <?php if(!$logs): ?><tr><td colspan="6" class="text-center py-5 text-muted">No audit records yet.</td></tr><?php endif; ?>
 </tbody></table></div>
 </section>
-</div></main><script src="sedco-shell.js?v=20261202-01"></script></body></html>
+</div></main><script src="sedco-shell.js?v=20261222-03"></script></body></html>

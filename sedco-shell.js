@@ -72,6 +72,7 @@
     sedcoTheme = localStorage.getItem('sedcoTheme') === 'dark' ? 'dark' : 'light';
   } catch {}
   body.dataset.sedcoTheme = sedcoTheme;
+  document.documentElement.dataset.sedcoTheme = sedcoTheme;
   body.classList.toggle('sedco-dark-mode', sedcoTheme === 'dark');
 
   // Resolve the stored sidebar state before the shell is inserted so the
@@ -224,6 +225,7 @@
     const dark = !body.classList.contains('sedco-dark-mode');
     body.classList.toggle('sedco-dark-mode', dark);
     body.dataset.sedcoTheme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.sedcoTheme = body.dataset.sedcoTheme;
 
     try {
       localStorage.setItem('sedcoTheme', dark ? 'dark' : 'light');
