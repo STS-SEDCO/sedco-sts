@@ -63,6 +63,13 @@ const assert = require('node:assert/strict');
     checks++;
 
     const staff = await login(2, applicantMenu);
+    // Direct navbar search must route into the existing access-controlled PHP search.
+    const navbarSearch = staff.locator('#sedcoNavbarSearch');
+    check(await navbarSearch.isVisible(), 'Navbar search is a visible editable field');
+    await navbarSearch.fill('BPL-TEST-HOD');
+    await Promise.all([staff.waitForURL('**/global-search.php?q=BPL-TEST-HOD'), navbarSearch.press('Enter')]);
+    check(await staff.locator('form.global-search-form input[name="q"]').inputValue() === 'BPL-TEST-HOD', 'PHP search receives the entered keyword');
+    check(await staff.locator('#sedcoNavbarSearch').inputValue() === 'BPL-TEST-HOD', 'Navbar retains the current query');
     await staff.goto(base+'bpl.php');
     check(await staff.locator('[name="tajuk"]').isEnabled(), 'Applicant course fields unlock');
     check(await staff.locator('[name="ulasan_latihan"]').isDisabled(), 'Applicant cannot edit Training review');
@@ -158,6 +165,21 @@ const assert = require('node:assert/strict');
     await darkSurface(staff, '.dashboard-action-empty');
     await readableText(staff, '.dashboard-action-empty strong');
     await staff.setViewportSize({width:390,height:844});
+    check(await staff.locator('#sedcoNavbarSearch').isVisible(), 'Phone has usable navbar search');
+    check(await staff.locator('.sedco-top-profile').isVisible(), 'Phone retains profile shortcut');
+    check(await staff.locator('.sedco-top-notification').isVisible(), 'Phone retains notifications');
+    check(await staff.locator('.sedco-navbar-search').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.width >= 65 && r.left >= 0 && r.right <= window.innerWidth;
+    }), 'Search bar stays inside mobile viewport');
+    await staff.evaluate(() => {
+      localStorage.setItem('sedcoApplications', JSON.stringify([{id:'NAV-SEARCH-TEST',ownerEmail:'preview@access.test',title:'Unique navigator course',type:'BPL',status:'pending'}]));
+    });
+    await staff.locator('#sedcoNavbarSearch').fill('Unique navigator course');
+    await Promise.all([staff.waitForURL('**/global-search.html?q=Unique+navigator+course'), staff.locator('.sedco-navbar-search-submit').click()]);
+    check(await staff.locator('#globalSearchInput').inputValue() === 'Unique navigator course', 'Preview search automatically loads the keyword');
+    check((await staff.locator('#globalSearchResults').innerText()).includes('Unique navigator course'), 'Preview search returns matching record');
+    await staff.goto(base+'dashboard.html');
     check(await staff.locator('.dashboard-action-empty').first().evaluate(el => el.getBoundingClientRect().width <= window.innerWidth), 'Dashboard empty card fits narrow screen');
     await staff.goto(base+'application-status.html');
     await darkSurface(staff, '.status-panel');

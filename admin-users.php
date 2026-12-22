@@ -116,7 +116,7 @@ while ($row = $departmentResult->fetch_assoc()) $departments[] = $row['name'];
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <link rel="stylesheet" href="sedco-saas.css?v=20261007-10">
-<link rel="stylesheet" href="sedco-shell.css?v=20261222-03">
+<link rel="stylesheet" href="sedco-shell.css?v=20261222-04">
 </head>
 <body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page admin-page" data-page="admin-users" data-role="admin">
 <main class="sts-page-content">
@@ -209,6 +209,6 @@ document.getElementById('userSearch')?.addEventListener('input', event => {
   });
 });
 </script>
-<script src="sedco-shell.js?v=20261222-03"></script>
+<script src="sedco-shell.js?v=20261222-04"></script>
 </body>
 </html>

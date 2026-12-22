@@ -122,6 +122,12 @@
     `;
   }
 
+  // Navbar GET submissions should show results immediately in the static preview.
+  const params = new URLSearchParams(location.search);
+  if (input && params.has('q')) input.value = params.get('q') || '';
+  if (type && params.has('type')) type.value = params.get('type') || '';
+  if (status && params.has('status')) status.value = params.get('status') || '';
+
   input?.addEventListener('input', render);
   type?.addEventListener('change', render);
   status?.addEventListener('change', render);
