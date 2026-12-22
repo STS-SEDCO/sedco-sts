@@ -84,6 +84,8 @@ if ($mode === 'new') {
     ];
 }
 
+// Keep the profile/application value authoritative; a blank department is displayed as a dash.
+$payload['bahagian'] = trim((string) ($payload['bahagian'] ?? ''));
 $sedcoDepartments = sts_sedco_departments();
 $profileApplicantComplete = trim((string) ($user['fullname'] ?? '')) !== ''
     && trim((string) ($user['department'] ?? '')) !== ''
@@ -237,15 +239,8 @@ $canReviewCurrentStage = $mode === 'review'
 
                     <label class="bpl-applicant-field">
                         <span class="bpl-applicant-label"><i class="bi bi-building"></i>02. Bahagian</span>
-                        <div class="bpl-applicant-control is-readonly is-department">
-                            <select name="bahagian" class="input-field sts-department-select sts-profile-sourced" required data-profile-sourced="1" data-profile-locked="1">
-                                <option value="">Pilih nama penuh bahagian SEDCO</option>
-                                <?php foreach ($sedcoDepartments as $departmentName): ?>
-                                <option value="<?= e($departmentName) ?>" <?= (string) ($payload['bahagian'] ?? '') === $departmentName ? 'selected' : '' ?>>
-                                    <?= e($departmentName) ?>
-                                </option>
-                                <?php endforeach; ?>
-                            </select>
+                        <div class="bpl-applicant-control is-readonly">
+                            <input type="text" name="bahagian" class="input-field sts-profile-sourced" required readonly placeholder="-" value="<?= e($payload['bahagian']) ?>" data-profile-sourced="1">
                         </div>
                     </label>
 
@@ -701,7 +696,7 @@ window.SEDCO_FORM_CONTEXT = {
 <script src="form-permissions.js?v=20261202-01"></script>
 <script src="digital-signature.js?v=20261006-03"></script>
 <script src="form-ux.js?v=20261008-07"></script>
-<script src="form-enhancements.js?v=20260930-59"></script>
+<script src="form-enhancements.js?v=20261222-01"></script>
 <script src="sedco-shell.js?v=20261202-01"></script>
 </body>
 </html>
