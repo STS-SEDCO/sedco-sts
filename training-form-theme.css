@@ -1,0 +1,196 @@
+/* Training form screen theme. Loaded after the legacy form and shell styles.
+   Keep print output and stored signature pixels unchanged. */
+@media screen {
+  body.app-page.form-page.sedco-dark-mode {
+    --form-surface: #202024;
+    --form-card: #252529;
+    --form-field: #2c2c31;
+    --form-readonly: #27272c;
+    --form-line: #48484f;
+    --form-text: #eeeef2;
+    --form-muted: #b5b5be;
+    --form-accent: #f2a4a7;
+    --pkk-border: var(--form-line);
+    --pkk-text: var(--form-text);
+    --pkk-muted: var(--form-muted);
+    --tea-border: var(--form-line);
+    --tea-text: var(--form-text);
+    --tea-muted: var(--form-muted);
+    color-scheme: dark;
+    background: #151518 !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.content,.main-content,.tea-system-content) {
+    background: #151518 !important;
+    color: var(--form-text) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.content > form,.pkk-form-shell,.tea-system-shell,.tea-system-header,.pkk-form-header,.form-container) {
+    background: var(--form-surface) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-text) !important;
+    box-shadow: none !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.content > h2,.pkk-form-header h2,.tea-system-header h1,.pkk-section-heading strong,.tea-system-section-heading strong,.tea-system-ranking-grid strong,.tea-system-confirmation-note strong,.tea-empty-training-state strong,.tea-assessment-selected strong,.tea-selected-training-meta strong,.bpl-quality-panel-head strong,.bpl-conflict-item strong,.sts-form-support-head strong,.sts-upload-box strong,.sts-autosave-box strong) {
+    color: var(--form-text) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.pkk-form-header p,.tea-system-header p,.pkk-section-heading small,.tea-system-section-heading small,.tea-system-field > span,.tea-system-period-row > div:first-child span,.tea-system-period-row > div:first-child strong,.pkk-speaker-label,.pkk-question-block ol li,.pkk-scale-guide > span,.pkk-scale-guide > span b,.tea-system-ranking-grid p,.tea-system-confirmation-note span,.tea-empty-training-state span,.tea-assessment-selected span,.tea-assessment-selected small,.tea-selected-training-meta span,.bpl-applicant-label,.bpl-auto-date-field small,.bpl-registration-date > span,.bpl-registration-date small,.sts-form-support-head > div > span,.sts-upload-box small,.sts-autosave-box small,.bpl-quality-panel-head p,.bpl-conflict-item p,.sts-correction-target-heading p) {
+    color: var(--form-muted) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.bpl-applicant-label i,.pkk-form-card .form-label i,.tea-system-field > span i,.pkk-form-kicker,.tea-system-kicker,.sts-signature-actions > span i,.tea-system-table-note i) {
+    color: var(--form-accent) !important;
+  }
+  /* Keep cards and locked review sections dark rather than dimming a white surface. */
+  body.app-page.form-page.sedco-dark-mode :is(.bpl-applicant-section,.pkk-form-card,.tea-system-card,.sts-smart-form > table.bpl-section-card,.sts-smart-form > table.bpl-section-card.form-section-locked) {
+    background: var(--form-card) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-text) !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form > table.bpl-section-card.form-section-editable {
+    border-color: #8d4549 !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.bpl-applicant-grid,.pkk-info-row,.pkk-info-row-secondary,.pkk-question-block,.pkk-speaker-grid,.pkk-confirmation-grid,.tea-system-card-body) {
+    background: var(--form-card) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-text) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.pkk-section-heading,.tea-system-section-heading) {
+    background: #30272a !important;
+    border-color: var(--form-line) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.bpl-applicant-section-title,.sts-smart-form > table.bpl-section-card > tbody > tr:first-child > th,.sts-smart-form > table.bpl-section-card.form-section-locked > tbody > tr:first-child > th,.pkk-score-table thead th,.tea-system-table thead th) {
+    background: linear-gradient(135deg,#621113,#7e1b1d) !important;
+    border-color: #76363a !important;
+    color: #fff !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.bpl-section-heading strong,.bpl-table-heading-copy strong,.form-lock-badge,.form-edit-badge) {
+    color: #fff !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.bpl-section-heading small,.bpl-table-heading-copy small) {
+    color: #f1cdd0 !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.sts-smart-form > table.bpl-section-card > tbody > tr:not(:first-child) > td,.sts-smart-form > table.bpl-section-card.form-section-locked > tbody > tr:not(:first-child) > td,.pkk-score-table tbody td,.pkk-score-table tbody tr:nth-child(even) td,.tea-system-table tbody td,.tea-system-table tbody tr:nth-child(even) td) {
+    background: var(--form-card) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-text) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form > table.bpl-section-card > tbody > tr:not(:first-child) > td:is(:first-child,:nth-child(3)):not([colspan]) {
+    background: var(--form-surface) !important;
+    color: var(--form-muted) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form > table.bpl-section-card > tbody > tr:not(:first-child) > td::first-letter {
+    color: inherit !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.sts-smart-form > table.bpl-section-card > tbody > tr:not(:first-child):hover > td,.tea-system-table tbody tr:hover td) {
+    background: #2b2b30 !important;
+  }
+  /* Exclude checkboxes/radios and submit buttons from text-control colors. */
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(input:not([type="radio"]):not([type="checkbox"]):not([type="submit"]):not([type="button"]):not([type="hidden"]),textarea,select,.sts-department-trigger) {
+    background: var(--form-field) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-text) !important;
+    -webkit-text-fill-color: currentColor !important;
+    box-shadow: none !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(input,textarea,select)[readonly],
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(input,textarea,select):disabled:not([type="radio"]):not([type="checkbox"]),
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form > table.bpl-section-card.form-section-locked :is(input:not([type="radio"]):not([type="checkbox"]),textarea,select) {
+    background: var(--form-readonly) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-muted) !important;
+    -webkit-text-fill-color: currentColor !important;
+    opacity: 1 !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(input,textarea)::placeholder {
+    color: #a5a5ae !important;
+    -webkit-text-fill-color: #a5a5ae !important;
+    opacity: 1 !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(input:not([type="radio"]):not([type="checkbox"]),textarea,select):focus-visible {
+    border-color: #d77b80 !important;
+    outline: 2px solid #d77b80 !important;
+    outline-offset: 1px;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(input,textarea,select).sts-invalid {
+    border-color: #ef747a !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(label,.form-label) {
+    color: var(--form-text) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(label:has(input[type="radio"]),label:has(input[type="checkbox"])) {
+    background: var(--form-field) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-text) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(label:has(input[type="radio"]:checked),label:has(input[type="checkbox"]:checked),.tea-system-period-options input:checked + span) {
+    background: #453033 !important;
+    border-color: #a05257 !important;
+    color: #ffd8da !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(input[type="radio"],input[type="checkbox"]) {
+    accent-color: #d7757b !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.bpl-money-prefix,.bpl-money-field,.sts-other-field,.pkk-scale-guide,.pkk-scale-guide > span,.pkk-score-table-wrap,.tea-system-rating-item,.tea-system-period-options span,.tea-system-table-wrap,.tea-system-ranking-grid article,.tea-system-confirmation-note,.tea-system-table-note,.tea-auto-course-note,.tea-source-hint,.tea-selected-training-meta,.tea-assessment-selected,.tea-empty-training-state,.sts-form-support,.sts-upload-box,.sts-autosave-box,.bpl-quality-panel,.bpl-conflict-item,.sts-correction-target-panel,.sts-correction-target-grid label,.sts-department-menu,.sts-department-option) {
+    background: var(--form-field) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-muted) !important;
+    box-shadow: none !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.pkk-form-header-icon,.pkk-section-number,.pkk-question-number,.tea-system-header-icon,.tea-system-section-number,.tea-system-owner,.tea-system-owner-chip,.tea-system-rating-item strong,.tea-assessment-selected-icon,.bpl-quality-icon) {
+    background: #432b2e !important;
+    border-color: #704249 !important;
+    color: var(--form-accent) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.bpl-applicant-footer-note,.sts-profile-source-note,.form-permission-notice,.form-linked-training,.tea-evaluation-window-notice,.sts-correction-note) {
+    background: #2d2c32 !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-muted) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.sts-profile-source-note.is-warning,.bpl-quality-message.is-warning) {
+    background: #393020 !important;
+    border-color: #77613c !important;
+    color: #f4d18b !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.sts-validation-banner,.bpl-quality-message.is-error,.sts-correction-target-error) {
+    background: #40272c !important;
+    border-color: #9a5058 !important;
+    color: #ffbfc4 !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.sts-field-error,.sts-signature-error,.tea-signature-error,.sts-validation-banner strong,.sts-validation-banner p) {
+    color: #ffbfc4 !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.form-print-button,.sts-signature-actions button,.tea-signature-clear,.tea-system-tool-btn,.btn-review-secondary,.btn-review-reject) {
+    background: var(--form-field) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-text) !important;
+    box-shadow: none !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.form-actions,.pkk-form-actions,.tea-system-actions,.tea-system-period-row) {
+    border-color: var(--form-line) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form :is(input[type="submit"],.btn-maroon,.btn-primary) {
+    background: #8b191e !important;
+    border-color: #ad444a !important;
+    color: #fff !important;
+  }
+  body.app-page.form-page.sedco-dark-mode .sts-smart-form .form-print-button {
+    background: var(--form-field) !important;
+    border-color: var(--form-line) !important;
+    color: var(--form-text) !important;
+  }
+  /* Signature canvas uses black ink in its exported PNG. Invert only the
+     on-screen transparent canvas, never the actual PNG or printed output. */
+  body.app-page.form-page.sedco-dark-mode :is(.sts-signature-pad,.tea-signature-pad) {
+    background: var(--form-readonly) !important;
+    border-color: #666671 !important;
+    box-shadow: none !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.sts-signature-pad,.tea-signature-pad) canvas {
+    background: transparent !important;
+    filter: invert(1) !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.sts-signature-placeholder,.tea-signature-placeholder,.sts-signature-actions > span,.tea-signature-actions small,.tea-signature-field > span) {
+    color: var(--form-muted) !important;
+  }
+}

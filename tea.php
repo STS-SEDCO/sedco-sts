@@ -162,6 +162,7 @@ $submissionDatePreview = (new DateTimeImmutable(
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="sedco-saas.css?v=20261006-05">
   <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
+  <link rel="stylesheet" href="training-form-theme.css?v=20261222-01">
   <script>function printForm(){ window.print(); }</script>
 </head>
 <body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page form-page tea-page tea-system-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">

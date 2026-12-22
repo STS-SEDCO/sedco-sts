@@ -73,6 +73,32 @@ const assert = require('node:assert/strict');
     check(!(await department.isEditable()), 'BPL department is read-only');
     check(await department.getAttribute('placeholder') === '-', 'BPL department has a dash fallback');
 
+    // Form-specific dark mode must beat legacy white backgrounds, including locked reviews.
+    const brightness = async (page, selector, property = 'backgroundColor') =>
+      page.locator(selector).first().evaluate((element, prop) => {
+        const rgb = getComputedStyle(element)[prop].match(/[\d.]+/g).slice(0, 3).map(Number);
+        return (rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722);
+      }, property);
+    const darkSurface = async (page, selector) => {
+      check(await brightness(page, selector) < 95, selector + ' has dark background');
+    };
+    const readableText = async (page, selector) => {
+      check(await brightness(page, selector, 'color') > 150, selector + ' has readable foreground');
+    };
+    await staff.locator('#sedcoThemeToggle').click();
+    await darkSurface(staff, '.content > form');
+    await darkSurface(staff, '.bpl-applicant-section');
+    await darkSurface(staff, '.bpl-section-training-review tbody tr:nth-child(2) td');
+    await darkSurface(staff, '.bpl-section-training-review textarea');
+    await readableText(staff, '.bpl-section-training-review textarea');
+    await readableText(staff, '.bpl-applicant-label');
+    await darkSurface(staff, '.sts-signature-pad');
+    check(await staff.locator('.sts-signature-pad canvas').first().evaluate(el => getComputedStyle(el).filter) === 'invert(1)', 'Dark signature display preserves black ink in exported PNG');
+    await staff.setViewportSize({width:390,height:844});
+    await darkSurface(staff, '.bpl-section-training-review textarea');
+    await staff.setViewportSize({width:1440,height:1000});
+    await staff.locator('#sedcoThemeToggle').click();
+    check(await brightness(staff, '.bpl-applicant-section') > 220, 'Light mode restores original form surface');
     // The static preview should also display the exact department or a dash if none is set.
     await staff.evaluate(() => {
       localStorage.setItem('sedcoPreviewUser', JSON.stringify({
@@ -92,6 +118,21 @@ const assert = require('node:assert/strict');
     check(await previewDepartment.getAttribute('placeholder') === '-', 'Blank preview displays a dash');
     check(!(await previewDepartment.isEditable()), 'Blank preview department remains read-only');
 
+    await staff.evaluate(() => localStorage.setItem('sedcoTheme','dark'));
+    await staff.goto(base+'pkk.html');
+    await darkSurface(staff, '.pkk-form-shell');
+    await darkSurface(staff, '.pkk-form-card');
+    await darkSurface(staff, '.pkk-form-card input.form-control');
+    await staff.evaluate(() => {
+      const profile = JSON.parse(localStorage.getItem('sedcoPreviewUser'));
+      profile.role = 'head_of_department';
+      localStorage.setItem('sedcoPreviewUser', JSON.stringify(profile));
+    });
+    await staff.goto(base+'tea.html');
+    await darkSurface(staff, '.tea-system-header');
+    await darkSurface(staff, '.tea-system-card');
+    await darkSurface(staff, '.tea-system-field .form-control');
+    await readableText(staff, '.tea-system-field > span');
     const hod = await login(6, reviewerMenu);
     await hod.goto(base+'bpl.php?application=BPL-TEST-HOD');
     check(await hod.locator('[name="ulasan_bahagian"]').isEnabled(), 'Assigned HOD section unlocks');
