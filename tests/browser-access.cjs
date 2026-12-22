@@ -92,7 +92,29 @@ const assert = require('node:assert/strict');
     const readableText = async (page, selector) => {
       check(await brightness(page, selector, 'color') > 150, selector + ' has readable foreground');
     };
+    // Shared navigation needs a neutral dark shell even when a form has custom styles.
+    const getChrome = async () => staff.locator('.sedco-navbar,.sedco-sidebar').evaluateAll(elements =>
+      elements.map(element => [getComputedStyle(element).backgroundColor, getComputedStyle(element).backgroundImage]));
+    const lightChrome = await getChrome();
+    const checkDarkChrome = async () => {
+      const chrome = await getChrome();
+      check(chrome.length === 2, 'Navbar and sidebar both render');
+      for (const [color, image] of chrome) {
+        const [r,g,b] = color.match(/[\d.]+/g).slice(0,3).map(Number);
+        check(Math.max(r,g,b) < 60 && Math.max(r,g,b) - Math.min(r,g,b) <= 8 && image === 'none', 'Navigation surface is charcoal, not maroon');
+      }
+      await readableText(staff, '.sedco-nav-item.active');
+    };
     await staff.locator('#sedcoThemeToggle').click();
+    await checkDarkChrome();
+    const accent = staff.locator('.sedco-nav-item.active').first();
+    await staff.waitForFunction(() => getComputedStyle(document.querySelector('.sedco-nav-item.active')).backgroundColor === 'rgb(73, 43, 48)');
+    check(await accent.evaluate(el => getComputedStyle(el,'::before').backgroundColor) === 'rgb(227, 137, 143)', 'Active navigation keeps maroon accent');
+    await staff.locator('#sedcoMobileToggle').click();
+    await staff.waitForFunction(() => document.body.classList.contains('sedco-sidebar-collapsed'));
+    await checkDarkChrome();
+    await staff.locator('#sedcoMobileToggle').click();
+    await staff.waitForFunction(() => !document.body.classList.contains('sedco-sidebar-collapsed'));
     await darkSurface(staff, '.content > form');
     await darkSurface(staff, '.bpl-applicant-section');
     await darkSurface(staff, '.bpl-section-training-review tbody tr:nth-child(2) td');
@@ -103,9 +125,15 @@ const assert = require('node:assert/strict');
     check(await staff.locator('.sts-signature-pad canvas').first().evaluate(el => getComputedStyle(el).filter) === 'invert(1)', 'Dark signature display preserves black ink in exported PNG');
     await staff.setViewportSize({width:390,height:844});
     await darkSurface(staff, '.bpl-section-training-review textarea');
+    await staff.locator('#sedcoMobileToggle').click();
+    await staff.waitForFunction(() => document.body.classList.contains('sedco-menu-open'));
+    await checkDarkChrome();
+    await staff.locator('#sedcoMobileToggle').click();
+    await staff.waitForFunction(() => !document.body.classList.contains('sedco-menu-open'));
     await staff.setViewportSize({width:1440,height:1000});
     await staff.locator('#sedcoThemeToggle').click();
     check(await brightness(staff, '.bpl-applicant-section') > 220, 'Light mode restores original form surface');
+    assert.deepEqual(await getChrome(), lightChrome, 'Light mode restores the original maroon navigation');
     // The static preview should also display the exact department or a dash if none is set.
     await staff.evaluate(() => {
       localStorage.setItem('sedcoPreviewUser', JSON.stringify({

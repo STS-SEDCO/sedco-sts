@@ -5151,14 +5151,57 @@ body.app-page > .sedco-navbar .sedco-top-notification-badge{
     color:#ececf0 !important;
   }
 
+  /* Charcoal shell in dark mode; maroon is reserved for selected navigation. */
   body.app-page.sedco-dark-mode > .sedco-navbar{
-    background:linear-gradient(135deg,#4e0909 0%,#671010 55%,#591010 100%) !important;
-    border-bottom-color:rgba(255,255,255,.08) !important;
+    background:#202024 !important;
+    border-bottom-color:#38383e !important;
     box-shadow:0 8px 28px rgba(0,0,0,.28) !important;
   }
   body.app-page.sedco-dark-mode > .sedco-sidebar{
-    background:linear-gradient(180deg,#591010 0%,#420909 100%) !important;
+    background:#1c1c20 !important;
+    border-right-color:#34343a !important;
     box-shadow:8px 0 26px rgba(0,0,0,.17) !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-sidebar .sedco-sidebar-label{
+    color:#a7a7af !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-sidebar .sedco-nav-item{
+    color:#d6d6dd !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-sidebar .sedco-nav-item:hover{
+    background:#303036 !important;
+    color:#fff !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-sidebar .sedco-nav-item.active,
+  body.app-page.sedco-dark-mode > .sedco-sidebar .sedco-nav-item.active:hover{
+    background:#492b30 !important;
+    color:#fff !important;
+    box-shadow:inset 0 0 0 1px #744047 !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-sidebar .sedco-nav-item.active::before{
+    background:#e3898f;
+    box-shadow:none;
+  }
+  body.app-page.sedco-dark-mode > .sedco-sidebar .sedco-sidebar-footer{
+    border-top-color:#34343a !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-navbar :is(.sedco-mobile-toggle,.sedco-theme-toggle,.sedco-top-search,.sedco-top-notification,.sedco-top-profile){
+    background:#2b2b30 !important;
+    border-color:#45454d !important;
+    color:#f5f5f7 !important;
+    box-shadow:none !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-navbar :is(.sedco-mobile-toggle,.sedco-theme-toggle,.sedco-top-search,.sedco-top-notification,.sedco-top-profile):hover{
+    background:#36363d !important;
+    border-color:#61616a !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-navbar :is(.sedco-top-search,.sedco-top-notification,.sedco-top-profile).active{
+    background:#492b30 !important;
+    border-color:#744047 !important;
+    color:#fff !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-navbar .sedco-top-notification-badge{
+    border-color:#202024;
   }
 
   body.app-page.sedco-dark-mode .sts-card,
