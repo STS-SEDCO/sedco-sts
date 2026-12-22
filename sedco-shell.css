@@ -5775,3 +5775,142 @@ body.app-page > .sedco-navbar .sedco-top-notification-badge{
     color-scheme:dark;
   }
 }
+
+/* ===== DIRECT NAVBAR SEARCH BAR ===== */
+@media screen {
+  body.app-page > .sedco-navbar .sedco-top-links {
+    min-width:0 !important;
+    flex:0 1 auto;
+    gap:6px !important;
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search {
+    display:flex !important;
+    align-items:center !important;
+    flex:0 1 220px;
+    width:clamp(150px,15vw,240px) !important;
+    min-width:120px;
+    height:38px !important;
+    padding:0 9px 0 7px !important;
+    margin:0 2px 0 6px !important;
+    gap:5px;
+    border:1px solid rgba(255,255,255,.26) !important;
+    border-radius:12px !important;
+    background:rgba(255,255,255,.11) !important;
+    color:#fff !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06) !important;
+    transition:border-color .15s ease,background .15s ease;
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search:focus-within {
+    border-color:rgba(255,255,255,.78) !important;
+    background:rgba(255,255,255,.16) !important;
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search input {
+    display:block !important;
+    flex:1 1 auto !important;
+    width:100% !important;
+    min-width:0 !important;
+    height:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    background:transparent !important;
+    color:#fff !important;
+    border:0 !important;
+    border-radius:0 !important;
+    box-shadow:none !important;
+    font:inherit !important;
+    font-size:13px !important;
+    outline:none !important;
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search input::placeholder {
+    color:rgba(255,255,255,.8) !important;
+    opacity:1 !important;
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search input::-webkit-search-cancel-button {
+    filter:grayscale(1) brightness(2);
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search-submit {
+    flex:0 0 26px !important;
+    width:26px !important;
+    height:30px !important;
+    display:grid !important;
+    place-items:center;
+    padding:0 !important;
+    margin:0 !important;
+    border:0 !important;
+    border-radius:6px !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    color:#fff !important;
+    font-size:15px !important;
+    cursor:pointer;
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search-submit:focus-visible {
+    outline:2px solid #fff;
+    outline-offset:-1px;
+  }
+  body.app-page.sedco-dark-mode > .sedco-navbar .sedco-navbar-search {
+    background:#2b2b31 !important;
+    border-color:#51515a !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-navbar .sedco-navbar-search:focus-within {
+    background:#35353d !important;
+    border-color:#d2a1a5 !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-navbar .sedco-navbar-search input {
+    background:transparent !important;
+    color:#f5f5f7 !important;
+  }
+  body.app-page.sedco-dark-mode > .sedco-navbar .sedco-navbar-search input::placeholder {
+    color:#c5c5cc !important;
+  }
+}
+@media screen and (max-width:1150px) {
+  body.app-page > .sedco-navbar .sedco-top-links .nav-link.is-disabled {display:none !important}
+  body.app-page > .sedco-navbar .sedco-navbar-inner {gap:12px !important}
+}
+@media screen and (max-width:900px) {
+  /* Dashboard and Logout remain available in the sidebar. */
+  body.app-page > .sedco-navbar .sedco-top-links .nav-link {display:none !important}
+}
+@media screen and (max-width:760px) {
+  body.app-page > .sedco-navbar {padding:0 10px !important}
+  body.app-page > .sedco-navbar .sedco-navbar-inner {gap:8px !important}
+  body.app-page > .sedco-navbar .sedco-brand-wrap {gap:6px !important}
+  body.app-page > .sedco-navbar .sedco-top-links {
+    display:flex !important;
+    flex:1 1 auto !important;
+    justify-content:flex-end !important;
+    min-width:0 !important;
+    gap:4px !important;
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search {
+    flex:1 1 180px;
+    width:auto !important;
+    max-width:240px;
+    min-width:0 !important;
+    height:36px !important;
+    margin:0 !important;
+    padding:0 5px !important;
+    gap:2px !important;
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search-submit {
+    flex-basis:22px !important;
+    width:22px !important;
+  }
+  body.app-page > .sedco-navbar :is(.sedco-top-profile,.sedco-top-notification,.sedco-theme-toggle) {
+    margin:0 !important;
+    width:34px !important;
+    height:34px !important;
+    flex-basis:34px !important;
+  }
+}
+@media screen and (max-width:600px) {
+  /* Preserve the SEDCO mark and menu; leave room to type on phones. */
+  body.app-page > .sedco-navbar .sedco-brand > span:last-child {display:none !important}
+}
+@media screen and (max-width:360px) {
+  body.app-page > .sedco-navbar .sedco-mobile-toggle {
+    width:34px !important;height:34px !important;flex-basis:34px !important;
+  }
+  body.app-page > .sedco-navbar .sedco-navbar-search input {font-size:12px !important}
+}

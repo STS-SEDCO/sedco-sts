@@ -143,6 +143,12 @@
           <a class="nav-link" href="${logoutUrl}">
             <i class="bi bi-box-arrow-right me-1"></i>Log out
           </a>
+          <form class="sedco-navbar-search" role="search" method="get" action="${pageUrl('global-search')}">
+            <button type="submit" class="sedco-navbar-search-submit" aria-label="Search STS" title="Search STS">
+              <i class="bi bi-search" aria-hidden="true"></i>
+            </button>
+            <input id="sedcoNavbarSearch" name="q" type="search" placeholder="Search STS..." aria-label="Search STS" autocomplete="off" maxlength="160" required>
+          </form>
           <button
             class="sedco-theme-toggle"
             id="sedcoThemeToggle"
@@ -152,14 +158,6 @@
           >
             <i class="bi bi-moon-stars-fill" aria-hidden="true"></i>
           </button>
-          <a
-            class="sedco-top-search${activePage === 'global-search' ? ' active' : ''}"
-            href="${pageUrl('global-search')}"
-            aria-label="Search STS"
-            title="Search"
-          >
-            <i class="bi bi-search"></i>
-          </a>
           <a
             class="sedco-top-notification${activePage === 'notifications' ? ' active' : ''}"
             href="${pageUrl('notifications')}"
@@ -205,6 +203,18 @@
   `;
 
   body.insertAdjacentHTML('afterbegin', shell);
+
+  const navbarSearch = document.getElementById('sedcoNavbarSearch');
+  if (activePage === 'global-search' && navbarSearch) {
+    navbarSearch.value = new URLSearchParams(location.search).get('q') || '';
+  }
+  navbarSearch?.form?.addEventListener('submit', event => {
+    navbarSearch.value = navbarSearch.value.trim();
+    if (!navbarSearch.value) {
+      event.preventDefault();
+      navbarSearch.focus();
+    }
+  });
 
   const toggle = document.getElementById('sedcoMobileToggle');
   const backdrop = document.getElementById('sedcoSidebarBackdrop');

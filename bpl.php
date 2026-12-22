@@ -138,7 +138,7 @@ $canReviewCurrentStage = $mode === 'review'
     </script>
     <link rel="stylesheet" href="sedco-saas.css?v=20261007-16">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="sedco-shell.css?v=20261222-03">
+  <link rel="stylesheet" href="sedco-shell.css?v=20261222-04">
   <link rel="stylesheet" href="training-form-theme.css?v=20261222-01">
 </head>
 <body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page form-page bpl-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
@@ -699,6 +699,6 @@ window.SEDCO_FORM_CONTEXT = {
 <script src="digital-signature.js?v=20261006-03"></script>
 <script src="form-ux.js?v=20261008-07"></script>
 <script src="form-enhancements.js?v=20261222-01"></script>
-<script src="sedco-shell.js?v=20261222-03"></script>
+<script src="sedco-shell.js?v=20261222-04"></script>
 </body>
 </html>

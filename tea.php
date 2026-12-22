@@ -162,7 +162,7 @@ $submissionDatePreview = (new DateTimeImmutable(
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="sedco-saas.css?v=20261006-05">
-  <link rel="stylesheet" href="sedco-shell.css?v=20261222-03">
+  <link rel="stylesheet" href="sedco-shell.css?v=20261222-04">
   <link rel="stylesheet" href="training-form-theme.css?v=20261222-01">
   <script>function printForm(){ window.print(); }</script>
 </head>
@@ -936,6 +936,6 @@ window.SEDCO_FORM_CONTEXT = { role: <?= json_encode($user['role'] ?? 'staff') ?>
 })();
 </script>
 <script src="form-enhancements.js?v=20261005-01"></script>
-<script src="sedco-shell.js?v=20261222-03"></script>
+<script src="sedco-shell.js?v=20261222-04"></script>
 </body>
 </html>
