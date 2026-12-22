@@ -106,6 +106,8 @@
       ) return;
 
       const name = field.name.replace(/\[\]$/, '');
+      // A saved BPL draft must not replace the current profile's department.
+      if (formType === 'BPL' && name === 'bahagian' && field.dataset.profileSourced === '1') return;
       const value = data[name];
 
       if (value === undefined || value === null) return;

@@ -68,6 +68,30 @@ const assert = require('node:assert/strict');
     check(await staff.locator('[name="ulasan_latihan"]').isDisabled(), 'Applicant cannot edit Training review');
     check(await staff.locator('[name="ulasan_final"]').isDisabled(), 'Applicant cannot edit final action');
 
+    const department = staff.locator('input[name="bahagian"]');
+    check(await department.inputValue() === 'Bahagian Audit Dalam (IAD)', 'BPL displays current department from Profile');
+    check(!(await department.isEditable()), 'BPL department is read-only');
+    check(await department.getAttribute('placeholder') === '-', 'BPL department has a dash fallback');
+
+    // The static preview should also display the exact department or a dash if none is set.
+    await staff.evaluate(() => {
+      localStorage.setItem('sedcoPreviewUser', JSON.stringify({
+        email: 'preview@access.test', role: 'staff', fullname: 'Preview Staff', department: 'Training', job_title: 'Test Officer'
+      }));
+    });
+    await staff.goto(base+'bpl.html');
+    check(await staff.locator('input[name="bahagian"]').inputValue() === 'Training', 'Preview displays Training from Profile');
+    await staff.evaluate(() => {
+      const profile = JSON.parse(localStorage.getItem('sedcoPreviewUser'));
+      profile.department = '  ';
+      localStorage.setItem('sedcoPreviewUser', JSON.stringify(profile));
+    });
+    await staff.reload();
+    const previewDepartment = staff.locator('input[name="bahagian"]');
+    check(await previewDepartment.inputValue() === '', 'Blank preview department stays empty for validation');
+    check(await previewDepartment.getAttribute('placeholder') === '-', 'Blank preview displays a dash');
+    check(!(await previewDepartment.isEditable()), 'Blank preview department remains read-only');
+
     const hod = await login(6, reviewerMenu);
     await hod.goto(base+'bpl.php?application=BPL-TEST-HOD');
     check(await hod.locator('[name="ulasan_bahagian"]').isEnabled(), 'Assigned HOD section unlocks');

@@ -50,18 +50,8 @@
 
                     <label class="bpl-applicant-field">
                         <span class="bpl-applicant-label"><i class="bi bi-building"></i>02. Bahagian</span>
-                        <div class="bpl-applicant-control is-readonly is-department">
-                            <select name="bahagian" class="input-field sts-department-select sts-profile-sourced" required data-profile-sourced="1" data-profile-locked="1">
-                                <option value="">Pilih nama penuh bahagian SEDCO</option>
-                                <option value="Training">Training</option>
-                                <option value="Bahagian Audit Dalam (IAD)">Bahagian Audit Dalam (IAD)</option>
-                                <option value="Bahagian Pembangunan Perniagaan dan Pelaburan (BDI)">Bahagian Pembangunan Perniagaan dan Pelaburan (BDI)</option>
-                                <option value="Bahagian Kewangan (FND)">Bahagian Kewangan (FND)</option>
-                                <option value="Bahagian Pembangunan Usahawan (EDD)">Bahagian Pembangunan Usahawan (EDD)</option>
-                                <option value="Bahagian Pengurusan Strategik (SMD)">Bahagian Pengurusan Strategik (SMD)</option>
-                                <option value="Bahagian Pengurusan Hartanah (PMD)">Bahagian Pengurusan Hartanah (PMD)</option>
-                                <option value="Bahagian Sumber Manusia dan Pentadbiran (HRAD)">Bahagian Sumber Manusia dan Pentadbiran (HRAD)</option>
-                            </select>
+                        <div class="bpl-applicant-control is-readonly">
+                            <input type="text" name="bahagian" class="input-field sts-profile-sourced" required readonly placeholder="-" data-profile-sourced="1">
                         </div>
                     </label>
 
@@ -381,7 +371,7 @@
   };
 
   setValue('nama', previewUser.fullname || '');
-  setValue('bahagian', previewUser.department || '');
+  setValue('bahagian', String(previewUser.department ?? '').trim());
   setValue('jawatan', previewUser.job_title || '');
 
   const dateParts = {};
@@ -397,7 +387,7 @@
   setValue('tarikh', todayValue);
 
   const note = document.querySelector('[data-preview-profile-note]');
-  const complete = Boolean(previewUser.fullname && previewUser.department && previewUser.job_title);
+  const complete = Boolean(previewUser.fullname && String(previewUser.department ?? '').trim() && previewUser.job_title);
 
   if (note && !complete) {
     note.classList.add('is-warning');
