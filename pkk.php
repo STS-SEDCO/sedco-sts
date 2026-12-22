@@ -128,7 +128,7 @@ $formAction = $isEditMode ? 'update_pkk.php' : 'submit_application.php?type=PKK'
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="sedco-saas.css?v=20261006-10">
-  <link rel="stylesheet" href="sedco-shell.css?v=20261008-05">
+  <link rel="stylesheet" href="sedco-shell.css?v=20261222-02">
   <link rel="stylesheet" href="training-form-theme.css?v=20261222-01">
 </head>
 <body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page form-page pkk-page" data-page="task" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
