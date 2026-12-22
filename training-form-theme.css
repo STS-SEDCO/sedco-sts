@@ -185,6 +185,10 @@
     background: var(--form-readonly) !important;
     border-color: #666671 !important;
     box-shadow: none !important;
+    transition: border-color .16s ease, box-shadow .16s ease !important;
+  }
+  body.app-page.form-page.sedco-dark-mode :is(.sts-signature-pad,.tea-signature-pad).is-invalid {
+    border-color: #ef747a !important;
   }
   body.app-page.form-page.sedco-dark-mode :is(.sts-signature-pad,.tea-signature-pad) canvas {
     background: transparent !important;

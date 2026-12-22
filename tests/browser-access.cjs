@@ -80,6 +80,13 @@ const assert = require('node:assert/strict');
         return (rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722);
       }, property);
     const darkSurface = async (page, selector) => {
+      // Let existing CSS color transitions finish before checking computed style.
+      await page.waitForFunction(selector => {
+        const element = document.querySelector(selector);
+        if (!element) return false;
+        const rgb = getComputedStyle(element).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number);
+        return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 < 95;
+      }, selector, {timeout: 4000});
       check(await brightness(page, selector) < 95, selector + ' has dark background');
     };
     const readableText = async (page, selector) => {
