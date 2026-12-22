@@ -244,13 +244,91 @@ function sts_audit(
     }
 }
 
+/** Never derive reset links from the client-supplied Host header. */
+function sts_public_base_url(): ?string
+{
+    $url = rtrim(trim((string) getenv('STS_PUBLIC_BASE_URL')), '/');
+    $parts = parse_url($url);
+    if (!filter_var($url, FILTER_VALIDATE_URL) || !$parts || ($parts['scheme'] ?? '') !== 'https'
+        || empty($parts['host'])
+        || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
+        return null;
+    }
+    return $url . '/';
+}
+
+/** Send through the PHP host's configured mail transport, not a fake preview service. */
+function sts_send_mail(string $recipient, string $subject, string $body): bool
+{
+    $from = trim(sts_setting('mail_from', 'noreply@sts.local'));
+    if (!filter_var($recipient, FILTER_VALIDATE_EMAIL) || !filter_var($from, FILTER_VALIDATE_EMAIL)
+        || str_ends_with(strtolower($from), '.local') || preg_match('/[\r\n]/', $recipient . $from . $subject)) {
+        return false;
+    }
+    $headers = [
+        'From: Smart Training System <' . $from . '>',
+        'Content-Type: text/plain; charset=UTF-8',
+    ];
+    try {
+        return @mail($recipient, $subject, $body, implode("\r\n", $headers));
+    } catch (Throwable) {
+        return false;
+    }
+}
+
+/** Named locks serialize both page-triggered and scheduled delivery of the same message. */
+function sts_with_lock(string $name, callable $callback): bool
+{
+    $key = hash('sha256', (getenv('DB_NAME') ?: 'sts') . ':' . $name);
+    $db = db();
+    $stmt = $db->prepare('SELECT GET_LOCK(?, 0) AS acquired');
+    $stmt->bind_param('s', $key);
+    $stmt->execute();
+    $acquired = (int) ($stmt->get_result()->fetch_assoc()['acquired'] ?? 0) === 1;
+    $stmt->close();
+    if (!$acquired) return false;
+    try {
+        $callback();
+        return true;
+    } finally {
+        $stmt = $db->prepare('SELECT RELEASE_LOCK(?)');
+        $stmt->bind_param('s', $key);
+        $stmt->execute();
+        $stmt->close();
+    }
+}
+
+function sts_deliver_queued_email(int $queueId): void
+{
+    sts_with_lock('email:' . $queueId, function () use ($queueId): void {
+        $stmt = db()->prepare('SELECT q.*, u.email AS current_email, u.is_active
+            FROM email_queue q LEFT JOIN users u ON u.id = q.user_id
+            WHERE q.id = ? AND q.status IN ("queued", "failed") AND q.attempts < 5');
+        $stmt->bind_param('i', $queueId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if (!$row) return;
+        $cancelled = $row['user_id'] === null || (int) $row['is_active'] !== 1
+            || strcasecmp((string) $row['current_email'], (string) $row['recipient_email']) !== 0;
+        $sent = !$cancelled && sts_send_mail($row['recipient_email'], $row['subject'], $row['body']);
+        $status = $sent ? 'sent' : 'failed';
+        $error = $sent ? null : ($cancelled ? 'Recipient account or email changed; delivery stopped.' : 'Mail transport rejected message. Check PHP mail settings.');
+        $attempts = $cancelled ? 5 : (int) $row['attempts'] + 1;
+        $update = db()->prepare('UPDATE email_queue SET status = ?, attempts = ?, last_error = ?, sent_at = IF(? = "sent", NOW(), NULL) WHERE id = ?');
+        $update->bind_param('sissi', $status, $attempts, $error, $status, $queueId);
+        $update->execute();
+        $update->close();
+    });
+}
+
 function sts_queue_email(
     ?int $userId,
     string $recipient,
     string $subject,
     string $body
 ): void {
-    if (sts_setting('email_notifications', '0') !== '1' || $recipient === '') {
+    if (sts_setting('email_notifications', '0') !== '1' || !filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
         return;
     }
 
@@ -265,37 +343,23 @@ function sts_queue_email(
         $stmt->execute();
         $queueId = (int) $stmt->insert_id;
         $stmt->close();
-
-        $from = sts_setting('mail_from', 'noreply@sts.local');
-        $headers = [
-            'From: Smart Training System <' . $from . '>',
-            'Content-Type: text/plain; charset=UTF-8',
-        ];
-
-        $sent = @mail($recipient, $subject, $body, implode("\r\n", $headers));
-
-        if ($sent) {
-            $update = db()->prepare(
-                'UPDATE email_queue
-                 SET status = "sent", attempts = attempts + 1, sent_at = NOW()
-                 WHERE id = ?'
-            );
-            $update->bind_param('i', $queueId);
-        } else {
-            $error = 'PHP mail() could not send the message. Configure SMTP/mail on the server.';
-            $update = db()->prepare(
-                'UPDATE email_queue
-                 SET status = "failed", attempts = attempts + 1, last_error = ?
-                 WHERE id = ?'
-            );
-            $update->bind_param('si', $error, $queueId);
-        }
-
-        $update->execute();
-        $update->close();
+        sts_deliver_queued_email($queueId);
     } catch (Throwable) {
         // In-app notifications remain the source of truth when email is unavailable.
     }
+}
+
+function sts_retry_queued_email(): int
+{
+    if (sts_setting('email_notifications', '0') !== '1') return 0;
+    $rows = db()->query('SELECT id FROM email_queue WHERE status IN ("queued","failed") AND attempts < 5
+        AND created_at < DATE_SUB(NOW(), INTERVAL 5 MINUTE) ORDER BY created_at ASC LIMIT 100');
+    $count = 0;
+    while ($row = $rows->fetch_assoc()) {
+        sts_deliver_queued_email((int) $row['id']);
+        $count++;
+    }
+    return $count;
 }
 
 function sts_notify(
@@ -328,7 +392,7 @@ function sts_notify(
                 $userId,
                 (string) $row['email'],
                 '[STS] ' . $title,
-                $message . ($link ? "\n\nOpen STS: " . $link : '')
+                $message . ($link && sts_public_base_url() ? "\n\nOpen STS: " . sts_public_base_url() . ltrim($link, '/') : '')
             );
         }
     } catch (Throwable) {
@@ -348,24 +412,26 @@ function sts_notify_once(
     }
 
     try {
-        $check = db()->prepare(
-            'SELECT id
-             FROM notifications
-             WHERE user_id = ?
-               AND title = ?
-               AND COALESCE(link,"") = COALESCE(?,"")
-             LIMIT 1'
-        );
-        $check->bind_param('iss',$userId,$title,$link);
-        $check->execute();
-        $exists = $check->get_result()->fetch_assoc();
-        $check->close();
-
-        if ($exists) {
-            return;
-        }
-
-        sts_notify($userId,$title,$message,$link,$type);
+        sts_with_lock('notification:' . hash('sha256', json_encode([$userId, $title, $link ?? ''])), function () use ($userId, $title, $message, $link, $type): void {
+            $check = db()->prepare(
+                'SELECT id
+                 FROM notifications
+                 WHERE user_id = ?
+                   AND title = ?
+                   AND COALESCE(link,"") = COALESCE(?,"")
+                 LIMIT 1'
+            );
+            $check->bind_param('iss',$userId,$title,$link);
+            $check->execute();
+            $exists = $check->get_result()->fetch_assoc();
+            $check->close();
+    
+            if ($exists) {
+                return;
+            }
+    
+            sts_notify($userId,$title,$message,$link,$type);
+        });
     } catch (Throwable) {
         // Escalation notifications must not block the workflow.
     }
@@ -1783,21 +1849,6 @@ function sts_ensure_followup_notifications(array $user): void
                 ? ($overdue ? 'PKK overdue' : 'PKK required')
                 : $type . ' follow up due';
 
-            $check = db()->prepare(
-                'SELECT id
-                 FROM notifications
-                 WHERE user_id = ? AND title = ? AND link = ?
-                 LIMIT 1'
-            );
-            $check->bind_param('iss', $userId, $title, $link);
-            $check->execute();
-            $exists = $check->get_result()->fetch_assoc();
-            $check->close();
-
-            if ($exists) {
-                continue;
-            }
-
             $message = $row['application_no'] . ' · ' . $row['title'];
 
             if ($type === 'PKK') {
@@ -1810,7 +1861,7 @@ function sts_ensure_followup_notifications(array $user): void
                 $message .= ' is ready for ' . $type . ' follow up.';
             }
 
-            sts_notify(
+            sts_notify_once(
                 $userId,
                 $title,
                 $message,

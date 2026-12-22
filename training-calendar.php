@@ -120,13 +120,14 @@ foreach ($companyEvents as $event) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>try { document.documentElement.dataset.sedcoTheme = localStorage.getItem('sedcoTheme') === 'dark' ? 'dark' : 'light'; } catch (_) {}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Training System: Training Calendar</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-16">
-  <link rel="stylesheet" href="sedco-shell.css?v=20261222-02">
+  <link rel="stylesheet" href="sedco-shell.css?v=20261222-03">
 </head>
 <body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page training-calendar-page" data-page="training-calendar" data-role="<?= e($role) ?>" data-calendar-static="0" data-calendar-month="<?= e($month) ?>">
 <main class="sts-page-content">
@@ -230,6 +231,6 @@ window.STS_TRAINING_CALENDAR_ITEMS = <?= json_encode(
 ) ?>;
 </script>
 <script src="training-calendar.js?v=20261202-01"></script>
-<script src="sedco-shell.js?v=20261202-01"></script>
+<script src="sedco-shell.js?v=20261222-03"></script>
 </body>
 </html>

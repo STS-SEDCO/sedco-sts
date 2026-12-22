@@ -290,13 +290,14 @@ if ($employee && training_history_can_view($viewer, $employee)) {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>try { document.documentElement.dataset.sedcoTheme = localStorage.getItem('sedcoTheme') === 'dark' ? 'dark' : 'light'; } catch (_) {}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Training System: Employee Training History</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-10">
-  <link rel="stylesheet" href="sedco-shell.css?v=20261222-02">
+  <link rel="stylesheet" href="sedco-shell.css?v=20261222-03">
 </head>
 <body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page employee-history-page" data-page="reports" data-role="<?= e($viewerRole) ?>">
 <main class="sts-page-content">
@@ -415,6 +416,6 @@ if ($employee && training_history_can_view($viewer, $employee)) {
     <?php endif; ?>
   </div>
 </main>
-<script src="sedco-shell.js?v=20261202-01"></script>
+<script src="sedco-shell.js?v=20261222-03"></script>
 </body>
 </html>

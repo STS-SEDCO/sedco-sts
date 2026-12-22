@@ -118,6 +118,7 @@ $stmt->close();
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>try { document.documentElement.dataset.sedcoTheme = localStorage.getItem('sedcoTheme') === 'dark' ? 'dark' : 'light'; } catch (_) {}</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Training System: Application Status</title>
@@ -125,7 +126,7 @@ $stmt->close();
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="stylesheet" href="sedco-saas.css?v=20261007-06">
-  <link rel="stylesheet" href="sedco-shell.css?v=20261222-02">
+  <link rel="stylesheet" href="sedco-shell.css?v=20261222-03">
 </head>
 <body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page status-page" data-page="application-status" data-role="<?= e(normalized_role($user['role'] ?? '')) ?>">
 
@@ -322,6 +323,6 @@ window.SEDCO_APPLICATIONS = <?= json_encode(
 ) ?>;
 </script>
 <script src="application-status.js?v=20261202-01"></script>
-<script src="sedco-shell.js?v=20261202-01"></script>
+<script src="sedco-shell.js?v=20261222-03"></script>
 </body>
 </html>

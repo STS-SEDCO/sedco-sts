@@ -142,13 +142,14 @@ function operations_time(?string $date): string
 <!doctype html>
 <html lang="en">
 <head>
+  <script>try { document.documentElement.dataset.sedcoTheme = localStorage.getItem('sedcoTheme') === 'dark' ? 'dark' : 'light'; } catch (_) {}</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Smart Training System: Training Operations</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="sedco-saas.css?v=20260930-42">
-  <link rel="stylesheet" href="sedco-shell.css?v=20261222-02">
+  <link rel="stylesheet" href="sedco-shell.css?v=20261222-03">
   <link rel="stylesheet" href="training-operations.css?v=20261012-01">
 </head>
 <body data-allowed-pages="<?= e(json_encode(user_visible_pages())) ?>" class="app-page training-operations-page" data-page="training-operations" data-role="<?= e($role) ?>">
@@ -289,6 +290,6 @@ function operations_time(?string $date): string
   });
 })();
 </script>
-<script src="sedco-shell.js?v=20261202-01"></script>
+<script src="sedco-shell.js?v=20261222-03"></script>
 </body>
 </html>
